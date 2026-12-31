@@ -359,7 +359,7 @@ $('done').addEventListener('click', (e) => {
 document.querySelectorAll('[data-ig]').forEach((a) => { a.href = CONFIG.instagram; });
 $('address').textContent = CONFIG.address;
 $('mrt').textContent = CONFIG.mrt;
-$('stars').textContent = CONFIG.rating.stars;
+$('stars').prepend(CONFIG.rating.stars);
 $('rating').textContent = `from ${CONFIG.rating.count} Google reviews, as of ${CONFIG.rating.asOf}.`;
 $('visit-links').innerHTML = `<a class="btn" href="${esc(CONFIG.maps)}" target="_blank" rel="noopener">Open in Google Maps</a>`
   + (CONFIG.grab ? `<a class="btn" href="${esc(CONFIG.grab)}" target="_blank" rel="noopener">Order on GrabFood</a>` : '')

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;800;900&display=swap">
-<link rel="stylesheet" href="dashboard.css?v=2">
+<link rel="stylesheet" href="dashboard.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -22,7 +22,7 @@
   <a href="#today">Today <span id="badge"></span></a>
   <a href="#menu">Menu</a>
   <a href="#hours">Hours</a>
-  <a href="#events">Events and jobs</a>
+  <a href="#events">Events</a>
 </nav>
 <main id="main" tabindex="-1">
   <p class="demo">Demo: data stays in this browser. A staff login and shared database come before real use.</p>
@@ -77,7 +77,7 @@
   </section>
 
   <section id="p-events" aria-labelledby="h-events" hidden>
-    <h1 id="h-events">Events and jobs</h1>
+    <h1 id="h-events">Events</h1>
     <div class="two">
       <div>
         <h2>What's on</h2>
@@ -94,18 +94,12 @@
           <div class="acts"><button class="btn main">Save event</button><button class="btn quiet" type="reset" hidden>Cancel edit</button></div>
         </form>
       </div>
-      <div>
-        <h2>Job posts</h2>
-        <div id="job-list"></div>
-        <h2>Applicants</h2>
-        <div id="applicant-list"></div>
-      </div>
     </div>
   </section>
 </main>
 <div id="toast"><p role="status"></p><button type="button" data-do="undo" hidden>Undo</button><button type="button" data-do="dismiss" aria-label="Dismiss message">Close</button></div>
-<script src="data.js?v=2"></script>
-<script src="store.js?v=2"></script>
-<script src="dashboard.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="store.js?v=3"></script>
+<script src="dashboard.js?v=3"></script>
 </body>
 </html>

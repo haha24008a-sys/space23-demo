@@ -73,14 +73,8 @@ const S23 = (() => {
     const order = { ...o, ref: ref('S23'), start: startAt(o.time, st.pancakeWait), status: 'new', created: new Date().toISOString() };
     return set({ orders: [...st.orders, order] }) ? order : null;
   }
-  // a: { name, phone, job (job id), note }. status: new -> trial -> hired, or no
-  function addApplicant(a) {
-    const st = get();
-    const app = { ...a, ref: ref('JOB'), status: 'new', created: new Date().toISOString() };
-    return set({ applicants: [...st.applicants, app] }) ? app : null;
-  }
   const money = (n) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
   const price = (m) => (m.price == null ? 'Ask in store' : (m.from ? 'from ' : '') + money(m.price));
 
-  return { get, set, reset, subscribe, sgt, hoursOn, status, slots, startAt, addOrder, addApplicant, phone, label, weekday, addDays, toMins, toTime, money, price };
+  return { get, set, reset, subscribe, sgt, hoursOn, status, slots, startAt, addOrder, phone, label, weekday, addDays, toMins, toTime, money, price };
 })();

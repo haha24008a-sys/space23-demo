@@ -38,7 +38,6 @@ function hideLater() {
 }
 function hideToast() { undo = null; $('#toast').classList.remove('on'); }
 const patchOrder = (ref, patch) => (st) => ({ orders: st.orders.map((o) => (o.ref === ref ? { ...o, ...patch } : o)) });
-const patchApplicant = (ref, patch) => (st) => ({ applicants: st.applicants.map((a) => (a.ref === ref ? { ...a, ...patch } : a)) });
 
 /* ---------- painting ---------- */
 // Only touches the DOM when the HTML changed, and puts keyboard focus back where it was.
@@ -54,7 +53,7 @@ function paint(id, html) {
 
 function render() {
   const st = S23.get(), now = S23.sgt();
-  const samples = st.orders.some((o) => o.sample) || st.applicants.some((a) => a.sample);
+  const samples = st.orders.some((o) => o.sample);
   paint('sample', `<button class="btn quiet" data-k="sample" data-do="${samples ? 'clear' : 'load'}-sample">${samples ? 'Clear sample data' : 'Load sample day'}</button>`);
   const left = st.orders.filter((o) => o.date === now.date && isActive(o)).length;
   paint('badge', left ? `<b>${left}<span class="sr"> open orders</span></b>` : '');
@@ -195,14 +194,6 @@ function renderEvents(st) {
   paint('event-list', st.events.map((e) => `<div class="row"><p><b>${esc(e.title)}</b><br>${esc(e.when)}${e.past ? ', finished' : ''}</p>
     <button class="btn quiet" data-k="ee-${esc(e.id)}" data-do="edit-event" data-id="${esc(e.id)}">Edit<span class="sr"> ${esc(e.title)}</span></button>
     <button class="btn quiet" data-k="er-${esc(e.id)}" data-do="remove-event" data-id="${esc(e.id)}">Remove<span class="sr"> ${esc(e.title)}</span></button></div>`).join('') || '<p class="none">Nothing listed. Add the next one below.</p>');
-  paint('job-list', st.jobs.map((j) => `<label class="row check"><input type="checkbox" data-k="job-${esc(j.id)}" data-job="${esc(j.id)}"${j.open ? ' checked' : ''}> <span><b>${esc(j.title)}</b> ${esc(j.team)}</span> <em>${j.open ? 'Hiring' : 'Closed'}</em></label>`).join(''));
-  paint('applicant-list', [...st.applicants].reverse().map((a) => {
-    const job = st.jobs.find((j) => j.id === a.job)?.title || 'Any job', phone = S23.phone(a.phone), ref = esc(a.ref);
-    const msg = `Hi ${a.name}, this is Space 23. Thanks for applying (${job}, ${a.ref}).`;
-    return `<div class="person"><p><b>${esc(a.name)}</b> ${esc(job)}</p>${a.note ? `<p class="note">${esc(a.note)}</p>` : ''}
-      <div class="seg" role="group" aria-label="Status for ${esc(a.name)}">${[['new', 'New'], ['trial', 'Trial'], ['hired', 'Hired'], ['no', 'No']].map(([v, l]) => `<button data-k="a-${ref}-${v}" data-do="applicant" data-id="${ref}" data-v="${v}" aria-pressed="${a.status === v}">${l}</button>`).join('')}</div>
-      <p class="small"><span>${ref}</span> ${a.sample ? '<span>Sample, WhatsApp is off</span>' : phone ? `<a data-k="awa-${ref}" href="${esc(wa(phone, msg))}" target="_blank" rel="noopener">WhatsApp ${phone.slice(0, 4)} ${phone.slice(4)}</a>` : `<span>${esc(a.phone)}</span>`}</p></div>`;
-  }).join('') || '<p class="none">No one yet. Applications from the website show up here.</p>');
 }
 
 /* ---------- sample day ---------- */
@@ -223,10 +214,8 @@ function loadSample() {
     const back = day === now.date ? behind - n : 0; // 1 = latest one due, left unstarted so the queue shows a late order
     return { ref: `SAMPLE-${n + 1}`, name: `Sample guest ${n + 1}`, phone: '', date: day, time, pax: extra[n][0], qty: extra[n][1], note: extra[n][2], start: S23.startAt(time, wait), status: back <= 1 ? 'new' : back === 2 ? 'cooking' : back === 3 ? 'ready' : 'served', created: new Date().toISOString(), sample: true };
   });
-  const applicants = [['Sample applicant 1', 'junior-barista', 'Two years on a busy bar. Free on weekends.', 'new'], ['Sample applicant 2', 'junior-sous', 'Can do a trial shift on Tuesday.', 'trial']]
-    .map(([name, job, note, status], n) => ({ ref: `SAMPLE-J${n + 1}`, name, phone: '', job, note, status, created: new Date().toISOString(), sample: true }));
   viewDay = day === now.date ? null : day;
-  save((s) => ({ orders: [...s.orders.filter((o) => !o.sample), ...orders], applicants: [...s.applicants.filter((a) => !a.sample), ...applicants] }),
+  save((s) => ({ orders: [...s.orders.filter((o) => !o.sample), ...orders] }),
     viewDay ? `Sample day loaded for ${dayName(day)}, the next open day.` : 'Sample day loaded.');
   location.hash = '#today';
 }
@@ -236,9 +225,9 @@ const LIVE = 'Live on the website.';
 const act = {
   'load-sample': loadSample,
   'clear-sample'() {
-    const { orders, applicants } = S23.get(), so = orders.filter((o) => o.sample), sa = applicants.filter((a) => a.sample);
-    save((s) => ({ orders: s.orders.filter((o) => !o.sample), applicants: s.applicants.filter((a) => !a.sample) }), 'Sample data cleared. Real orders are untouched.',
-      (s) => ({ orders: [...s.orders, ...so], applicants: [...s.applicants, ...sa] }));
+    const so = S23.get().orders.filter((o) => o.sample);
+    save((s) => ({ orders: s.orders.filter((o) => !o.sample) }), 'Sample data cleared. Real orders are untouched.',
+      (s) => ({ orders: [...s.orders, ...so] }));
   },
   undo() { const u = undo; if (u) { $('#main').focus({ preventScroll: true }); save(u, 'Undone.'); } },
   dismiss: hideToast,
@@ -292,12 +281,7 @@ const act = {
     if (editEvent === id) $('#event-form').reset();
     save((s) => ({ events: s.events.filter((x) => x.id !== id) }), `${LIVE} ${e.title} removed.`, (s) => ({ events: s.events.toSpliced(at, 0, e) }));
   },
-  applicant(ref, el) {
-    const a = S23.get().applicants.find((x) => x.ref === ref);
-    if (a && a.status !== el.dataset.v) save(patchApplicant(ref, { status: el.dataset.v }), `Saved. ${a.name}: ${el.textContent}.`, patchApplicant(ref, { status: a.status }));
-  },
   'show-new'(id) { viewDay = id === S23.sgt().date ? null : id; clearArrivals(); render(); location.hash = '#today'; },
-  'show-applicants'() { clearArrivals(); location.hash = '#events'; },
   'hide-new': clearArrivals,
 };
 document.addEventListener('click', (e) => {
@@ -308,10 +292,6 @@ document.addEventListener('click', (e) => {
 /* ---------- hours and forms ---------- */
 document.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.dataset.job) {
-    const set = (open) => (s) => ({ jobs: s.jobs.map((j) => (j.id === el.dataset.job ? { ...j, open } : j)) }), on = el.checked;
-    save(set(on), `${LIVE} Job post ${on ? 'open' : 'closed'}.`, set(!on));
-  }
   if (el.dataset.hour) {
     const d = Number(el.dataset.day), kind = el.dataset.hour, was = S23.get().hours[d];
     const setDay = (h) => (s) => ({ hours: s.hours.map((x, i) => (i === d ? h : x)) });
@@ -388,15 +368,13 @@ $('#event-form').addEventListener('submit', (e) => {
 /* ---------- orders arriving from the website ---------- */
 let seen = null, arrivals = [];
 function noticeArrivals(st) {
-  const all = [...st.orders, ...st.applicants];
+  const all = st.orders;
   if (seen) arrivals.push(...all.filter((x) => !x.sample && !seen.has(x.ref)));
   seen = new Set([...(seen || []), ...all.map((x) => x.ref)]);
   if (!arrivals.length) return;
   const x = arrivals.at(-1), more = arrivals.length > 1 ? ` ${arrivals.length} new since you last looked.` : '';
-  paint('arrival', `<div class="arrival"><p>${x.time
-    ? `<b>New order from ${esc(x.name)}.</b> ${count(Number(x.qty) || 1, 'plate')}, ${dayName(x.date)}. Start the griddle at ${esc(clock(x.start))}.`
-    : `<b>New applicant, ${esc(x.name)}.</b>`}${more}</p>
-    <button class="btn" data-do="${x.time ? 'show-new' : 'show-applicants'}" data-id="${esc(x.date || '')}">Show</button><button class="btn" data-do="hide-new">Close</button></div>`);
+  paint('arrival', `<div class="arrival"><p><b>New order from ${esc(x.name)}.</b> ${count(Number(x.qty) || 1, 'plate')}, ${dayName(x.date)}. Start the griddle at ${esc(clock(x.start))}.${more}</p>
+    <button class="btn" data-do="show-new" data-id="${esc(x.date)}">Show</button><button class="btn" data-do="hide-new">Close</button></div>`);
 }
 function clearArrivals() { arrivals = []; paint('arrival', ''); }
 

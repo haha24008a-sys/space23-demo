@@ -13,45 +13,50 @@
 <meta property="og:image" content="https://haha24008a-sys.github.io/space23-demo/assets/og.jpg">
 <meta property="og:url" content="https://haha24008a-sys.github.io/space23-demo/">
 <meta property="og:locale" content="en_SG">
-<meta name="theme-color" content="#cbcbc6">
+<meta name="theme-color" content="#251f45">
 <link rel="icon" href="assets/favicon.png">
-<link rel="preload" as="image" href="assets/food/hero-pancakes.webp">
+<link rel="preload" as="image" href="assets/food/planet.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..900&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400..900&display=swap">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
-  <a class="bar-logo" href="#top"><img src="assets/logo.png" alt="Space 23, back to top" width="48" height="48"></a>
-  <button class="jump-btn" type="button" popovertarget="jump">Jump to</button>
-  <nav id="jump" class="jump" popover aria-label="Sections">
-    <a href="#pancakes">Pancakes ahead</a>
-    <a href="#menu">Menu</a>
-    <a href="#space">The space</a>
-    <a href="#events">What's on</a>
-    <a href="#jobs">Work with us</a>
-    <a href="#visit">Visit</a>
-  </nav>
+  <a class="bar-logo" href="#top"><img src="assets/logo.png" alt="Space 23, back to top" width="56" height="56"></a>
+  <button class="burger" id="burger" type="button" popovertarget="jump" aria-label="Open the page menu"><span></span><span></span><span></span></button>
 </header>
+<nav id="jump" class="drop" popover aria-label="Page menu">
+  <p class="drop-status"><i class="moonlet" aria-hidden="true"></i><span data-status></span></p>
+  <ul>
+    <li><a href="#pancakes" class="t-butter">Pancakes ahead</a></li>
+    <li><a href="#menu" class="t-tomato">Menu</a><p class="drop-cats" id="drop-cats"></p></li>
+    <li><a href="#space" class="t-cloud">The space</a></li>
+    <li><a href="#events" class="t-lilac">What's on</a></li>
+    <li><a href="#visit" class="t-berry">Visit</a></li>
+  </ul>
+</nav>
 
 <main id="main">
   <section class="hero" id="top" aria-labelledby="hero-title">
-    <p class="notice" id="notice" role="status" hidden></p>
-    <h1 class="mark" id="hero-title"><span>Space</span> <span>23</span></h1>
-    <div class="hero-plate">
-      <img src="assets/food/hero-pancakes.webp" width="899" height="997" fetchpriority="high" alt="A thick stack of blueberry pancakes with small bowls of cream, maple syrup and butter">
-    </div>
-    <div class="hero-text">
-      <p class="hero-line">Brunch, bakes and coffee at 393 Jalan Besar.</p>
-      <p class="status" id="status"></p>
-      <p class="demo" data-demo>Concept demo, not the cafe's official website.</p>
-      <p class="hero-links">
-        <a class="btn" href="#pancakes">Order pancakes ahead</a>
-        <a class="link" href="#menu">See the menu</a>
-      </p>
+    <div class="hero-stage">
+      <p class="notice" id="notice" role="status" hidden></p>
+      <h1 class="mark" id="hero-title"><span class="m1">Space</span> <span class="m2">23</span></h1>
+      <div class="system">
+        <div class="rings" aria-hidden="true"><i></i><i></i></div>
+        <div class="sun"><img src="assets/food/planet.webp" width="900" height="900" fetchpriority="high" alt="A thick blueberry pancake dusted with sugar, round like a planet"></div>
+        <div class="sats" id="sats" aria-hidden="true"></div>
+      </div>
+      <img class="mascot" src="assets/mascot.webp" width="230" height="220" alt="The Space 23 astronaut lying on a cloud with a coffee">
+      <div class="hero-text">
+        <p class="hero-line">Brunch, bakes and coffee at 393 Jalan Besar.</p>
+        <p class="status"><i class="moonlet" aria-hidden="true"></i><span id="status" data-status></span></p>
+        <p class="hero-links"><a class="btn" href="#pancakes">Order pancakes ahead</a><a class="link" href="#menu">See the menu</a></p>
+        <p class="demo" data-demo>Concept demo, not the cafe's official website.</p>
+      </div>
+      <div class="flood" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -60,7 +65,6 @@
       <h2 id="ahead-title">Skip the pancake wait</h2>
       <p class="lead">Our blueberry pancakes are cooked to order and take about <span id="wait">30</span> minutes. Tell us when you'll arrive and we'll start before you get here.</p>
       <p>This orders the pancakes. It doesn't reserve a table, and seats are first come, first served. You pay at the cafe.</p>
-      <img class="berries" src="assets/food/blueberries.webp" srcset="assets/sm/blueberries.webp 480w, assets/food/blueberries.webp 899w" sizes="(min-width: 900px) 40vw, 1px" width="899" height="1200" loading="lazy" alt="">
     </div>
 
     <form id="order" class="form" novalidate>
@@ -75,7 +79,10 @@
         <div class="times" id="times"></div>
         <p class="err" id="time-err"></p>
       </fieldset>
-      <p class="live" id="live" aria-live="polite"></p>
+      <div class="clock-row">
+        <svg class="clock" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><path id="wedge"/><g id="ticks"></g><line id="hand-h" x1="100" y1="100" x2="100" y2="56"/><line id="hand-m" x1="100" y1="100" x2="100" y2="28"/><circle class="pin" cx="100" cy="100" r="6"/></svg>
+        <p class="live" id="live" aria-live="polite"></p>
+      </div>
       <div class="fields">
         <div class="field"><label for="qty">Plates of pancakes</label><select id="qty" name="qty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
         <div class="field"><label for="pax">People coming</label><select id="pax" name="pax"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
@@ -89,57 +96,53 @@
     <div id="done" class="done" tabindex="-1" hidden></div>
   </section>
 
-  <section class="menu" id="menu" aria-labelledby="menu-title">
-    <div class="menu-head">
-      <h2 id="menu-title">On the table</h2>
-      <div class="cats" id="cats" role="group" aria-label="Go to a part of the menu"></div>
-      <div class="arrows">
-        <button type="button" data-slide="-1" aria-label="Slide the table back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button type="button" data-slide="1" aria-label="Slide the table forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
+  <section class="flight" id="menu" aria-label="Menu">
+    <div class="pin" id="pin">
+      <div class="track" id="track"></div>
+      <div class="rail" id="rail" role="group" aria-label="Go to a part of the menu"></div>
     </div>
-    <ul class="table" id="table" tabindex="0" aria-label="Menu, slides sideways"></ul>
-    <p class="small menu-foot">Prices come from public reviews and are to be confirmed by Space 23. We are not halal-certified.</p>
   </section>
 
-  <section class="space" id="space" aria-labelledby="space-title">
-    <img class="interior" src="assets/place/interior.webp" srcset="assets/sm/interior.webp 960w, assets/place/interior.webp 1920w" sizes="(min-width: 700px) 100vw, 180vw" width="1920" height="1065" loading="lazy" alt="Inside Space 23: a concrete coffee counter, pale walls, wooden tables and leather chairs">
-    <div class="space-text">
-      <h2 id="space-title">The space</h2>
-      <p class="lead">A small room with a concrete counter, wooden tables and leather chairs. Look for the amber windows and the black sign.</p>
-      <p class="lead" id="rating"></p>
-      <p><a class="link" href="https://eatbook.sg/space-23-cafe/" target="_blank" rel="noopener">Read Eatbook's review, 8.5/10</a></p>
+  <section class="drift" id="drift">
+    <div class="drift-stage">
+      <p class="drift-line">One more coffee, then we'll go.</p>
+      <img src="assets/sm/somen-pour.webp" alt="" loading="lazy" style="--x:6vw;--w:17vw;--at:0;--v:230">
+      <img src="assets/sm/tiramisu.webp" alt="" loading="lazy" style="--x:74vw;--w:19vw;--at:0.14;--v:250">
+      <img src="assets/sm/glazed-don.webp" alt="" loading="lazy" style="--x:38vw;--w:16vw;--at:0.27;--v:280">
+      <img src="assets/sm/fish-mushroom.webp" alt="" loading="lazy" style="--x:12vw;--w:20vw;--at:0.42;--v:250">
+      <img src="assets/sm/truffle-fries.webp" alt="" loading="lazy" style="--x:66vw;--w:16vw;--at:0.52;--v:290">
     </div>
-    <img class="shopfront" src="assets/place/shopfront.webp" srcset="assets/sm/shopfront.webp 960w, assets/place/shopfront.webp 1920w" sizes="(min-width: 900px) 55vw, 100vw" width="1920" height="1026" loading="lazy" alt="The Space 23 shopfront, amber light behind wide glass windows">
   </section>
 
-  <section class="split" id="events" aria-labelledby="events-title">
-    <div>
+  <section class="door" id="space" aria-labelledby="space-title">
+    <div class="door-stage">
+      <h2 id="space-title"><span>Come in.</span> <span>Slow down.</span></h2>
+      <div class="hatch"><img src="assets/place/interior.webp" srcset="assets/sm/interior.webp 960w, assets/place/interior.webp 1920w" sizes="(min-width: 700px) 100vw, 180vw" width="1920" height="1065" loading="lazy" alt="Inside Space 23: a concrete coffee counter, pale walls, wooden tables and leather chairs"></div>
+    </div>
+  </section>
+  <section class="facts" aria-label="What people say">
+    <p class="score"><b id="stars"></b> <span id="rating"></span></p>
+    <p class="score"><b>8.5/10</b> <span>from Eatbook. <a class="link" href="https://eatbook.sg/space-23-cafe/" target="_blank" rel="noopener">Read the review</a></span></p>
+  </section>
+
+  <section class="events" id="events" aria-labelledby="events-title">
+    <div class="events-head">
       <h2 id="events-title">What's on</h2>
-      <p>Want to run a pop-up or a private event here? <a class="link" data-ig target="_blank" rel="noopener">Message us on Instagram</a></p>
+      <p><span id="events-lead"></span> Want to run a pop-up or a private event here? <a class="link" data-ig target="_blank" rel="noopener">Message us on Instagram</a></p>
     </div>
-    <ul class="rows" id="events-list"></ul>
+    <ul id="events-list"></ul>
   </section>
 
-  <section class="split" id="jobs" aria-labelledby="jobs-title">
-    <div>
-      <h2 id="jobs-title">Work with us</h2>
-      <p id="jobs-intro"></p>
-    </div>
-    <div class="rows" id="jobs-list"></div>
-  </section>
-
-  <section class="split visit" id="visit" aria-labelledby="visit-title">
-    <div>
+  <section class="visit" id="visit" aria-labelledby="visit-title">
+    <div class="moon-wrap"><div class="moon" id="moon"><p data-status></p></div></div>
+    <div class="visit-info">
       <h2 id="visit-title">Visit</h2>
       <address class="lead" id="address"></address>
       <p id="mrt"></p>
+      <table class="hours"><caption>Opening hours</caption><tbody id="hours"></tbody></table>
       <p class="visit-links" id="visit-links"></p>
     </div>
-    <div>
-      <table class="hours"><caption>Opening hours</caption><tbody id="hours"></tbody></table>
-      <iframe class="map" title="Map showing 393 Jalan Besar" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=393+Jalan+Besar+Singapore+209005&z=16&output=embed"></iframe>
-    </div>
+    <iframe class="map" title="Map showing 393 Jalan Besar" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=393+Jalan+Besar+Singapore+209005&z=16&output=embed"></iframe>
   </section>
 </main>
 
@@ -148,8 +151,8 @@
   <p><a href="dashboard.html">Owner dashboard</a></p>
 </footer>
 
-<script src="data.js?v=2"></script>
-<script src="store.js?v=2"></script>
-<script src="main.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="store.js?v=3"></script>
+<script src="main.js?v=3"></script>
 </body>
 </html>

@@ -35,38 +35,74 @@ function checkPerson(name, phone) {
   return a && b;
 }
 
-/* Menu: built once, sold-out marks change live */
-const dishText = (m) => `<div class="dish-text"><h3>${esc(m.name)}</h3><p class="price">${esc(S23.price(m))} <span class="sold" hidden>Sold out today</span></p><p class="desc">${esc(m.desc)}</p>${m.pancake ? '<a class="link" href="#pancakes">Order ahead</a>' : ''}</div>`;
-const SCENES = ['latte-table', 'black-coffee', 'blueberry-pancakes']; // not shot whole on the concrete, so they need a rounder fade
-$('table').innerHTML = CATS.map((c) => {
-  const all = MENU.filter((m) => m.cat === c.id), plain = all.filter((m) => !m.img);
-  return all.filter((m) => m.img).map((m) => `<li class="dish${SCENES.includes(m.img) ? ' scene' : ''}" data-cat="${c.id}" data-item="${m.id}"><img src="assets/food/${m.img}.webp" srcset="assets/sm/${m.img}.webp 480w, assets/food/${m.img}.webp 900w" sizes="(min-width: 572px) 400px, 70vw" width="900" height="900" loading="lazy" alt="${esc(m.name)}">${dishText(m)}</li>`).join('')
-    + (plain.length ? `<li class="also dish" data-cat="${c.id}"><ul>${plain.map((m) => `<li data-item="${m.id}">${dishText(m)}</li>`).join('')}</ul></li>` : '');
-}).join('');
-$('cats').innerHTML = CATS.map((c) => `<button type="button" data-cat="${c.id}">${c.name}</button>`).join('');
-const table = $('table');
-const firstOf = (cat) => table.querySelector(`:scope > [data-cat="${cat}"]`);
-const inset = () => parseFloat(getComputedStyle(table).paddingLeft);
-function markCat(cat) { $('cats').querySelectorAll('button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.cat === cat)); }
-let aimed = null; // category just pressed: the last ones can't reach the left edge, so scrolling alone would mark the wrong one
-$('cats').addEventListener('click', (e) => {
-  const cat = e.target.dataset.cat;
-  if (!cat) return;
-  aimed = cat; markCat(cat);
-  table.scrollTo({ left: firstOf(cat).offsetLeft - inset() });
+/* Menu: one world per category. Scrolling down flies you sideways through them. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flight = $('menu'), pin = $('pin'), track = $('track');
+const worlds = CATS.map((c) => ({ ...c, items: MENU.filter((m) => m.cat === c.id), sel: 0, turn: 0 }));
+const pic = (m, sm) => (m.img ? `<img src="assets/${sm ? 'sm' : 'food'}/${m.img}.webp" width="900" height="900" loading="lazy" alt="${sm ? '' : esc(m.name)}" draggable="false">` : `<span class="nopic">${esc(sm ? m.name[0] : m.name)}</span>`);
+track.innerHTML = worlds.map((w, wi) => `<article class="world w-${w.id}" id="w-${w.id}" data-w="${wi}" aria-labelledby="wh-${w.id}">
+  <h2 id="wh-${w.id}">${esc(w.name)}</h2><p class="mood">${esc(w.mood)}</p>
+  <div class="orbit" style="--n:${w.items.length}">
+    <div class="planet"></div>
+    ${w.items.map((m, i) => `<button type="button" class="sat" style="--i:${i}" data-pick="${i}" data-item="${m.id}" tabindex="-1" aria-hidden="true">${pic(m, true)}</button>`).join('')}
+  </div>
+  <ul class="dishes">${w.items.map((m, i) => `<li data-item="${m.id}"><button type="button" class="dish" data-pick="${i}">
+    <span class="dn">${esc(m.name)} <em class="sold" hidden>Sold out today</em></span><span class="dp">${esc(S23.price(m))}</span></button>
+    <div class="more"><p>${esc(m.desc)}${m.pancake ? ' <a href="#pancakes">Order ahead</a>' : ''}</p></div></li>`).join('')}</ul>
+  ${wi === worlds.length - 1 || wi === 0 ? '<p class="fine">Prices come from public reviews and are to be confirmed by Space 23. We are not halal-certified.</p>' : ''}
+</article>`).join('');
+$('rail').innerHTML = $('drop-cats').innerHTML = worlds.map((w, i) => `<a href="#w-${w.id}" data-go="${i}" class="r-${w.id}">${esc(w.name)}</a>`).join('');
+
+function choose(wi, i) {
+  const w = worlds[wi], el = track.children[wi], n = w.items.length;
+  let step = (i - w.sel) % n; // turn the short way round
+  if (step > n / 2) step -= n; else if (step < -n / 2) step += n;
+  w.turn -= step; w.sel = i;
+  el.querySelector('.orbit').style.setProperty('--turn', w.turn);
+  const planet = el.querySelector('.planet');
+  planet.innerHTML = pic(w.items[i]); planet.dataset.item = w.items[i].id;
+  el.querySelectorAll('.dish').forEach((b, k) => { b.setAttribute('aria-pressed', k === i); b.parentElement.classList.toggle('on', k === i); b.nextElementSibling.inert = k !== i; });
+  el.querySelectorAll('.sat').forEach((b, k) => b.classList.toggle('on', k === i));
+  markSold(S23.get());
+}
+function markSold(st) {
+  document.querySelectorAll('[data-item]').forEach((el) => {
+    const out = st.soldOut.includes(el.dataset.item);
+    el.classList.toggle('is-sold', out);
+    const tag = el.querySelector('.sold'); if (tag) tag.hidden = !out;
+  });
+}
+track.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) choose(+b.closest('.world').dataset.w, +b.dataset.pick); });
+
+const last = worlds.length - 1;
+let world = -1;
+const flightTop = () => flight.getBoundingClientRect().top + scrollY;
+const legLength = () => (flight.offsetHeight - pin.offsetHeight) / last;
+function goWorld(i, smooth = true) {
+  if (calm) { track.scrollTo({ left: track.children[i].offsetLeft }); flight.scrollIntoView(); return; }
+  const far = Math.abs(i - world) > 1 || scrollY < flightTop() - 10 || scrollY > flightTop() + flight.offsetHeight - innerHeight + 10;
+  scrollTo({ top: flightTop() + i * legLength(), behavior: smooth && !far ? 'smooth' : 'instant' });
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-go]');
+  if (!a) return;
+  e.preventDefault(); goWorld(+a.dataset.go);
 });
-document.querySelector('.arrows').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) { aimed = null; table.scrollBy({ left: b.dataset.slide * table.clientWidth * 0.75 }); }
-});
-['pointerdown', 'wheel', 'keydown'].forEach((t) => table.addEventListener(t, () => { aimed = null; }, { passive: true }));
-table.addEventListener('scroll', () => {
-  if (aimed) return;
-  const x = table.scrollLeft + inset() + 40;
-  const end = table.scrollLeft + table.clientWidth >= table.scrollWidth - 4;
-  markCat(end ? CATS.at(-1).id : CATS.findLast((c) => firstOf(c.id).offsetLeft <= x)?.id || CATS[0].id);
+// Tabbing into a dish brings its world along. A finger swipe sideways works too.
+track.addEventListener('focusin', (e) => { const i = +e.target.closest('.world').dataset.w; if (i !== world && e.target.matches(':focus-visible')) { pin.scrollLeft = 0; goWorld(i, false); } });
+let t0 = null;
+pin.addEventListener('touchstart', (e) => { t0 = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+pin.addEventListener('touchend', (e) => {
+  if (!t0 || calm) return;
+  const dx = e.changedTouches[0].clientX - t0.clientX, dy = e.changedTouches[0].clientY - t0.clientY;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) goWorld(Math.max(0, Math.min(last, world + (dx < 0 ? 1 : -1))));
 }, { passive: true });
-markCat(CATS[0].id);
+
+function markWorld(i) {
+  if (i === world) return;
+  world = i; pin.dataset.world = worlds[i].id;
+  $('rail').querySelectorAll('a').forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+}
 
 /* Pancakes ahead */
 const form = $('order');
@@ -77,6 +113,14 @@ form.elements.phone.value = guest.get().phone || '';
 
 const soldOn = (date, st) => date === S23.sgt().date && st.soldOut.includes(PANCAKE.id); // sold out is a today thing
 const slotsOn = (date, st) => (soldOn(date, st) ? [] : S23.slots(date, new Date(), st));
+
+// The clock face: the slice is the cooking, its end is when you eat.
+$('ticks').innerHTML = Array.from({ length: 12 }, (_, i) => `<line x1="100" y1="14" x2="100" y2="22" transform="rotate(${i * 30} 100 100)"/>`).join('');
+function drawClock(time, wait) {
+  const end = time ? S23.toMins(time) : 0, a = ((end - wait) % 60) * 6, xy = (d) => `${100 + 84 * Math.sin(d * Math.PI / 180)} ${100 - 84 * Math.cos(d * Math.PI / 180)}`;
+  $('wedge').setAttribute('d', !time ? '' : wait >= 60 ? 'M100 16a84 84 0 1 1-.1 0z' : `M100 100L${xy(a)}A84 84 0 ${wait > 30 ? 1 : 0} 1 ${xy(a + wait * 6)}Z`);
+  $('hand-m').style.transform = `rotate(${end * 6}deg)`; $('hand-h').style.transform = `rotate(${end / 2}deg)`;
+}
 
 function renderOrder(st) {
   const today = S23.sgt().date;
@@ -111,6 +155,7 @@ function renderOrder(st) {
   $('live').className = pick.time ? 'live' : 'live idle';
   const say = pick.time ? `The kitchen starts at ${S23.label(S23.startAt(pick.time, st.pancakeWait))}, you eat at ${S23.label(pick.time)}.` : "Pick a time and we'll work out when to start cooking.";
   if ($('live').textContent !== say) $('live').textContent = say;
+  drawClock(pick.time, st.pancakeWait);
   form.querySelector('[type=submit]').disabled = !times.length;
 }
 
@@ -165,41 +210,12 @@ $('done').addEventListener('click', (e) => {
   form.scrollIntoView(); $('d-' + pick.date)?.focus({ preventScroll: true });
 });
 
-/* Jobs */
-const sent = {};
-function renderJobs(st) {
-  const jobs = st.jobs.filter((j) => j.open);
-  $('jobs-intro').textContent = jobs.length ? 'We have openings. Leave your name and number and tell us a little about yourself.' : 'No openings right now. Follow us on Instagram for the next one.';
-  paint($('jobs-list'), jobs.map((j) => {
-    const id = esc(j.id), a = sent[j.id];
-    const body = a
-      ? `<div class="sent" id="sent-${id}" tabindex="-1"><p><b>Thanks, ${esc(a.name)}. Your application number is ${esc(a.ref)}.</b></p>${CONFIG.whatsapp
-        ? `<p><a class="btn" target="_blank" rel="noopener" href="${esc(waLink(`Hi Space 23, I'd like to apply for ${j.title}.\nRef: ${a.ref}\nName: ${a.name}\nMobile: ${a.phone}${a.note ? `\nAbout me: ${a.note}` : ''}`))}">Send on WhatsApp</a></p>`
-        : '<p>This is a demo, so nothing was sent to the cafe. It shows in the owner dashboard on this device.</p>'}</div>`
-      : `<form data-job="${id}" novalidate>
-        <div class="field"><label for="jn-${id}">Name</label><input id="jn-${id}" name="name" autocomplete="name" maxlength="60" aria-describedby="jn-${id}-err"><p class="err" id="jn-${id}-err"></p></div>
-        <div class="field"><label for="jp-${id}">Singapore mobile</label><input id="jp-${id}" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="9123 4567" aria-describedby="jp-${id}-err"><p class="err" id="jp-${id}-err"></p></div>
-        <div class="field"><label for="jt-${id}">About you (optional)</label><textarea id="jt-${id}" name="note" rows="3" maxlength="500"></textarea></div>
-        <button class="btn" type="submit">Send application</button><p class="err" role="alert"></p></form>`;
-    return `<details id="job-${id}"><summary><span><b>${esc(j.title)}</b><small>${esc(j.team)}</small></span><span>Apply</span></summary>${body}</details>`;
-  }).join(''));
-}
-$('jobs-list').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const f = e.target.elements, job = e.target.dataset.job;
-  if (!checkPerson(f.name, f.phone)) return;
-  const a = S23.addApplicant({ name: f.name.value.trim(), phone: S23.phone(f.phone.value), job, note: f.note.value.trim() });
-  if (!a) { e.target.lastElementChild.textContent = "This browser wouldn't save the application. Turn off private browsing and try again."; return; }
-  sent[job] = a;
-  renderJobs(S23.get());
-  $('sent-' + job).focus();
-});
-
 /* Shop facts */
 document.querySelectorAll('[data-ig]').forEach((a) => { a.href = CONFIG.instagram; });
 $('address').textContent = CONFIG.address;
 $('mrt').textContent = CONFIG.mrt;
-$('rating').textContent = `${CONFIG.rating.stars} stars from ${CONFIG.rating.count} Google reviews, as of ${CONFIG.rating.asOf}.`;
+$('stars').textContent = CONFIG.rating.stars;
+$('rating').textContent = `from ${CONFIG.rating.count} Google reviews, as of ${CONFIG.rating.asOf}.`;
 $('visit-links').innerHTML = `<a class="btn" href="${esc(CONFIG.maps)}" target="_blank" rel="noopener">Open in Google Maps</a>`
   + (CONFIG.grab ? `<a class="btn" href="${esc(CONFIG.grab)}" target="_blank" rel="noopener">Order on GrabFood</a>` : '')
   + `<a class="link" href="${esc(CONFIG.instagram)}" target="_blank" rel="noopener">@space23sg on Instagram</a>`;
@@ -232,28 +248,47 @@ function renderHours(st) {
 }
 function renderEvents(st) {
   const list = [...st.events].sort((a, b) => !!a.past - !!b.past);
-  paint($('events-list'), (list.some((e) => !e.past) ? '' : '<li><h3>Nothing announced yet</h3><p>New dates go up here and on Instagram.</p></li>')
-    + list.map((e) => `<li${e.past ? ' class="past"' : ''}><h3>${esc(e.title)}</h3><p class="when">${esc(e.when)}${e.past ? ' (past)' : ''}</p><p>${esc(e.desc)}</p></li>`).join(''));
+  $('events-lead').textContent = list.some((e) => !e.past) ? '' : 'Nothing new announced yet. These dropped in lately.';
+  paint($('events-list'), list.map((e) => `<li${e.past ? ' class="past"' : ''}><h3>${esc(e.title)}</h3><p class="when">${esc(e.when)}${e.past ? ' (past)' : ''}</p><p>${esc(e.desc)}</p></li>`).join(''));
 }
 
 function render(st) {
   $('notice').hidden = !st.notice;
   if ($('notice').textContent !== st.notice) $('notice').textContent = st.notice;
   const s = S23.status(new Date(), st);
-  $('status').textContent = s.text; $('status').classList.toggle('open', s.open);
-  document.querySelectorAll('[data-item]').forEach((li) => {
-    const out = st.soldOut.includes(li.dataset.item);
-    li.classList.toggle('is-sold', out); li.querySelector('.sold').hidden = !out;
-  });
-  renderOrder(st); renderDone(st); renderEvents(st); renderJobs(st); renderHours(st);
+  document.querySelectorAll('[data-status]').forEach((el) => { if (el.textContent !== s.text) el.textContent = s.text; });
+  document.body.classList.toggle('open-now', s.open);
+  markSold(st); renderOrder(st); renderDone(st); renderEvents(st); renderHours(st);
 }
+$('sats').innerHTML = ['lemon-drizzle', 'iced-matcha', 'croissant', 'salmon-soba', 'brownie'].map((n, i) => `<i style="--i:${i}"><img src="assets/sm/${n}.webp" alt=""></i>`).join('');
+worlds.forEach((w, i) => choose(i, 0));
 S23.subscribe(render);
 setInterval(() => render(S23.get()), 60e3);
 
-/* Jump nav */
-const links = [...document.querySelectorAll('#jump a')];
-$('jump').addEventListener('click', (e) => { if (e.target.closest('a') && $('jump').matches(':popover-open')) $('jump').hidePopover(); });
-const spy = new IntersectionObserver((es) => es.forEach((e) => {
-  if (e.isIntersecting) links.forEach((a) => (a.hash === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
-}), { rootMargin: '-45% 0px -50%' });
-document.querySelectorAll('main > section').forEach((s) => spy.observe(s));
+/* Page menu */
+$('jump').addEventListener('click', (e) => { if (e.target.closest('a')) $('jump').hidePopover(); });
+$('jump').addEventListener('toggle', (e) => { $('burger').classList.toggle('x', e.newState === 'open'); $('burger').setAttribute('aria-label', e.newState === 'open' ? 'Close the page menu' : 'Open the page menu'); });
+
+/* Scroll: the hero flies into the pancake, the menu goes sideways, the hatch opens */
+const clamp = (n) => Math.max(0, Math.min(1, n));
+const ease = (n) => n * n * (3 - 2 * n);
+const through = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+const hero = $('top'), drift = $('drift'), door = $('space'), eventsList = $('events-list');
+let queued = false;
+function frame() {
+  queued = false;
+  hero.style.setProperty('--p', through(hero).toFixed(4));
+  drift.style.setProperty('--p', through(drift).toFixed(4));
+  door.style.setProperty('--p', ease(clamp(through(door) * 1.25)).toFixed(4));
+  const at = through(flight) * last, i = Math.min(last - 1, Math.floor(at));
+  const x = i + ease(clamp((at - i - 0.25) / 0.5)); // rest on each world, then fly to the next
+  track.style.transform = `translate3d(${-x * 100}%,0,0)`;
+  markWorld(Math.round(x));
+  const r = eventsList.getBoundingClientRect();
+  eventsList.style.setProperty('--slide', clamp((innerHeight - r.top) / (innerHeight * 0.5)).toFixed(4));
+  document.body.classList.toggle('past-hero', scrollY > innerHeight * 0.5);
+}
+if (calm) { document.documentElement.classList.add('calm'); track.addEventListener('scroll', () => markWorld(Math.round(track.scrollLeft / track.clientWidth)), { passive: true }); markWorld(0); }
+else { const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame(); }
+const start = worlds.findIndex((w) => location.hash === '#w-' + w.id);
+if (start >= 0) goWorld(start, false);

@@ -1,7 +1,7 @@
-// Space 23 content. The only file to edit for shop facts, menu, events and jobs.
+// Space 23 content. The only file to edit for shop facts, menu and events.
 const CONFIG = {
   // Empty = demo mode. Put the cafe's WhatsApp number here (e.g. '6591234567') and
-  // pre-orders and job applications open as a WhatsApp message to the cafe.
+  // pre-orders open as a WhatsApp message to the cafe.
   whatsapp: '',
   address: '393 Jalan Besar, Singapore 209005',
   mrt: 'Bendemeer MRT, 9 min walk',
@@ -13,12 +13,12 @@ const CONFIG = {
 
 // price: number, or null = "ask in store". from: true = "from $x". asOf = where/when the price was public.
 const CATS = [
-  { id: 'brunch', name: 'Brunch' },
-  { id: 'mains', name: 'Mains' },
-  { id: 'sweet', name: 'Sweet' },
-  { id: 'pastry', name: 'Bakes' },
-  { id: 'fried', name: 'Fries' },
-  { id: 'drinks', name: 'Drinks' },
+  { id: 'brunch', name: 'Brunch', mood: 'Wake up slowly.' },
+  { id: 'mains', name: 'Mains', mood: 'For the properly hungry.' },
+  { id: 'sweet', name: 'Sweet', mood: 'Go on, then.' },
+  { id: 'pastry', name: 'Bakes', mood: 'One for now, one for the bag.' },
+  { id: 'fried', name: 'Fries', mood: 'You could share.' },
+  { id: 'drinks', name: 'Drinks', mood: 'Coffee first.' },
 ];
 const MENU = [
   { id: 'big-breakfast', cat: 'brunch', name: 'Big breakfast', price: 32, desc: 'Sausages, soft scrambled eggs, roasted mushroom, shokupan and salad.', img: 'big-breakfast', asOf: 'Google 2026' },
@@ -56,12 +56,5 @@ const DEFAULTS = {
     { id: 'dopa', title: 'DOPA gelato Christmas pop-up', when: 'December 2026', past: true, desc: 'The nut-based gelateria served at Space 23 over Christmas.' },
     { id: 'birkenstock', title: 'Birkenstock collaboration', when: '2025', past: true, desc: 'A collaboration at the cafe.' },
   ],
-  jobs: [
-    { id: 'junior-barista', title: 'Junior barista', team: 'Front of house', open: true },
-    { id: 'senior-barista', title: 'Senior barista', team: 'Front of house', open: true },
-    { id: 'junior-sous', title: 'Junior sous chef', team: 'Back of house', open: true },
-    { id: 'senior-cdp', title: 'Senior chef de partie', team: 'Back of house', open: true },
-  ],
   orders: [],
-  applicants: [],
 };

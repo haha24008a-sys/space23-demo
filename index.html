@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo: Space 23, brunch cafe at 393 Jalan Besar</title>
-<meta name="description" content="Brunch, bakes and coffee at 393 Jalan Besar, Singapore. See the menu and opening hours, and order the blueberry pancakes before you arrive.">
+<meta name="description" content="Brunch, bakes and coffee at 393 Jalan Besar, Singapore. See the menu and opening hours, and order before you arrive.">
 <!-- Concept: once the cafe approves, remove noindex and the data-demo lines, and point og: addresses at their domain. -->
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Space 23 website (concept demo)">
-<meta property="og:description" content="Order the blueberry pancakes ahead and they're ready when you are.">
+<meta property="og:description" content="Order brunch ahead and it's ready when you are.">
 <meta property="og:image" content="https://haha24008a-sys.github.io/space23-demo/assets/og.jpg">
 <meta property="og:url" content="https://haha24008a-sys.github.io/space23-demo/">
 <meta property="og:locale" content="en_SG">
@@ -19,20 +19,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400..900&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
   <a class="bar-logo" href="#top"><img src="assets/logo.png" alt="Space 23, back to top" width="56" height="56"></a>
-  <button class="burger bag-btn" id="bag-btn" type="button" popovertarget="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 10V7a3.5 3.5 0 0 1 7 0v3"/></svg><b id="bag-count" hidden></b></button>
+  <button class="burger bag-btn" id="bag-btn" type="button" data-order aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 10V7a3.5 3.5 0 0 1 7 0v3"/></svg><b id="bag-count" hidden></b></button>
   <button class="burger" id="burger" type="button" popovertarget="jump" aria-label="Open the page menu"><span></span><span></span><span></span></button>
 </header>
 <nav id="jump" class="drop" popover aria-label="Page menu">
   <p class="drop-status"><i class="moonlet" aria-hidden="true"></i><span data-status></span></p>
   <ul>
-    <li><a href="#pancakes" class="t-butter">Order ahead</a></li>
+    <li><a href="#menu" class="t-butter" data-order>Order ahead</a></li>
     <li><a href="#menu" class="t-tomato">Menu</a><p class="drop-cats" id="drop-cats"></p></li>
     <li><a href="#space" class="t-cloud">The space</a></li>
     <li><a href="#events" class="t-lilac">What's on</a></li>
@@ -40,14 +40,54 @@
   </ul>
 </nav>
 
-<div id="bag" class="drop bag" popover role="dialog" aria-label="Your order">
-  <h2>Your order</h2>
-  <div data-lines></div>
-  <a class="btn" href="#your-order" id="bag-go">Choose a time</a>
-</div>
 <p class="sr" id="said" role="status"></p>
 
 <dialog id="dish" class="dish-card" aria-labelledby="dish-name"></dialog>
+
+<dialog id="checkout" class="checkout" aria-label="Order ahead">
+  <button type="button" class="card-x" data-shut aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <form id="order" novalidate>
+    <ol class="stages" id="stages">
+      <li><button type="button" data-step="1"><b>1</b> Food</button></li>
+      <li><button type="button" data-step="2"><b>2</b> Time</button></li>
+      <li><button type="button" data-step="3"><b>3</b> You</button></li>
+    </ol>
+    <div class="stage" id="stage-1">
+      <h2 tabindex="-1">Your order</h2>
+      <div data-lines></div>
+      <p class="err" id="bag-err" role="alert"></p>
+    </div>
+    <div class="stage" id="stage-2" hidden>
+      <h2 tabindex="-1">When are you coming?</h2>
+      <fieldset aria-describedby="day-msg">
+        <legend>Day</legend>
+        <div class="days" id="days"></div>
+        <div class="msg" id="day-msg" role="status"></div>
+      </fieldset>
+      <fieldset id="time-set" aria-describedby="time-err">
+        <legend>Time</legend>
+        <div class="times" id="times"></div>
+        <p class="err" id="time-err" role="alert"></p>
+      </fieldset>
+      <p class="live" id="live" aria-live="polite"></p>
+    </div>
+    <div class="stage" id="stage-3" hidden>
+      <h2 tabindex="-1">Who's it for?</h2>
+      <p class="recap" id="recap"></p>
+      <div class="fields">
+        <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="60" aria-describedby="name-err"><p class="err" id="name-err"></p></div>
+        <div class="field"><label for="phone">Singapore mobile</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="9123 4567" aria-describedby="phone-err"><p class="err" id="phone-err"></p></div>
+        <div class="field"><label for="pax">People coming</label><select id="pax" name="pax"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        <div class="field"><label for="note">Note for the kitchen (optional)</label><textarea id="note" name="note" rows="2" maxlength="300" aria-describedby="note-hint"></textarea><p class="hint" id="note-hint">Allergies: please tell our staff in person as well. Don't rely on this note.</p></div>
+      </div>
+      <p class="hint">You pay at the cafe. This doesn't reserve a table.</p>
+      <p class="demo" data-demo><b>This is a demo.</b> Orders made here don't reach the cafe.</p>
+      <p class="err" id="order-err" role="alert"></p>
+    </div>
+    <div class="stage-foot"><button type="button" class="link" id="back" hidden>Back</button><button class="btn" type="submit" id="next">Choose a time</button></div>
+  </form>
+  <div id="done" class="done" tabindex="-1" hidden></div>
+</dialog>
 
 <main id="main">
   <section class="hero" id="top" aria-labelledby="hero-title">
@@ -63,50 +103,10 @@
       <div class="hero-text">
         <p class="hero-line">Brunch, bakes and coffee at 393 Jalan Besar.</p>
         <p class="status"><i class="moonlet" aria-hidden="true"></i><span id="status" data-status></span></p>
-        <p class="hero-links"><a class="btn" href="#pancakes">Order ahead</a><a class="link" href="#menu">See the menu</a></p>
+        <p class="hero-links"><button class="btn" type="button" data-order>Order ahead</button><a class="link" href="#menu">See the menu</a></p>
         <p class="demo" data-demo>Concept demo, not the cafe's official website.</p>
       </div>
     </div>
-  </section>
-
-  <section class="ahead" id="pancakes" aria-labelledby="ahead-title">
-    <div class="ahead-intro">
-      <h2 id="ahead-title">Skip the pancake wait</h2>
-      <p class="lead">Our blueberry pancakes are cooked to order and take about <span id="wait">30</span> minutes. Tell us when you'll arrive and we'll start before you get here.</p>
-      <p>Add anything else from the menu too. This orders the food. It doesn't reserve a table, and seats are first come, first served. You pay at the cafe.</p>
-    </div>
-
-    <form id="order" class="form" novalidate>
-      <p class="demo" data-demo><b>This is a demo.</b> Orders made here don't reach the cafe.</p>
-      <div class="your-order" id="your-order" tabindex="-1">
-        <h3>Your order</h3>
-        <div data-lines></div>
-        <p class="err" id="bag-err"></p>
-      </div>
-      <fieldset aria-describedby="day-msg">
-        <legend>Which day?</legend>
-        <div class="days" id="days"></div>
-        <div class="msg" id="day-msg" role="status"></div>
-      </fieldset>
-      <fieldset id="time-set" aria-describedby="time-err">
-        <legend>When will you arrive?</legend>
-        <div class="times" id="times"></div>
-        <p class="err" id="time-err"></p>
-      </fieldset>
-      <div class="clock-row">
-        <svg class="clock" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><path id="wedge"/><g id="ticks"></g><line id="hand-h" x1="100" y1="100" x2="100" y2="56"/><line id="hand-m" x1="100" y1="100" x2="100" y2="28"/><circle class="pin" cx="100" cy="100" r="6"/></svg>
-        <p class="live" id="live" aria-live="polite"></p>
-      </div>
-      <div class="fields">
-        <div class="field wide"><label for="pax">People coming</label><select id="pax" name="pax"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
-        <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="60" aria-describedby="name-err"><p class="err" id="name-err"></p></div>
-        <div class="field"><label for="phone">Singapore mobile</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="9123 4567" aria-describedby="phone-err"><p class="err" id="phone-err"></p></div>
-        <div class="field wide"><label for="note">Note for the kitchen (optional)</label><textarea id="note" name="note" rows="2" maxlength="300" aria-describedby="note-hint"></textarea><p class="hint" id="note-hint">Allergies: please tell our staff in person as well. Don't rely on this note.</p></div>
-      </div>
-      <button class="btn" type="submit">Place order</button>
-      <p class="err" id="order-err" role="alert"></p>
-    </form>
-    <div id="done" class="done" tabindex="-1" hidden></div>
   </section>
 
   <section class="flight" id="menu" aria-label="Menu">
@@ -164,8 +164,8 @@
   <p><a href="dashboard.html">Owner dashboard</a></p>
 </footer>
 
-<script src="data.js?v=4"></script>
-<script src="store.js?v=4"></script>
-<script src="main.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="store.js?v=5"></script>
+<script src="main.js?v=5"></script>
 </body>
 </html>

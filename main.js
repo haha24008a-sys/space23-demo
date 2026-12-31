@@ -124,10 +124,7 @@ const bagCount = () => bag.reduce((n, l) => n + l.qty, 0);
 function saveBag() {
   bag = bag.filter((l) => l.qty > 0);
   try { localStorage.setItem('s23-bag', JSON.stringify(bag)); } catch { /* storage blocked: the bag lasts until the page closes */ }
-  // The order list sits above the menu, so its new height must not push the menu around.
-  const was = flight.getBoundingClientRect().top;
   renderBag(S23.get()); renderOrder(S23.get());
-  if (was < innerHeight / 2) scrollBy({ top: flight.getBoundingClientRect().top - was, behavior: 'instant' });
 }
 function addToBag(id, opt = '', qty = 1) {
   const line = bag.find((l) => l.id === id && l.opt === opt);
@@ -147,24 +144,22 @@ function renderBag(st) {
   const n = bagCount(), sum = total(bag);
   $('bag-count').hidden = !n; $('bag-count').textContent = n;
   $('bag-btn').setAttribute('aria-label', n ? `Your order, ${n} ${n === 1 ? 'item' : 'items'}` : 'Your order, empty');
-  $('bag-go').hidden = !n;
   document.querySelectorAll('[data-add]').forEach((b) => {
     const q = bag.filter((l) => l.id === b.dataset.add).reduce((x, l) => x + l.qty, 0), tag = b.querySelector('b'), m = dish(b.dataset.add);
     tag.hidden = !q; tag.textContent = q;
     b.setAttribute('aria-label', `Add ${m.name}${q ? `, ${q} in your order` : ''}`);
   });
-  document.querySelectorAll('[data-lines]').forEach((el, k) => paint(el, !n
-    ? `<p class="none">Nothing here yet. Tap a plus on the menu, or start with the pancakes.</p><p><button type="button" class="link" data-start>Add blueberry pancakes, ${S23.price(dish('blueberry-pancakes'))}</button></p>`
+  paint(document.querySelector('[data-lines]'), !n
+    ? `<p class="lead">Nothing here yet. Tap the plus next to anything on the menu.</p>`
     : `<ul class="lines">${bag.map((l, i) => {
       const p = S23.linePrice(l), m = dish(l.id), name = esc(S23.lineName(l));
       return `<li>${m.img ? `<img src="assets/sm/${m.img}.webp" alt="" width="56" height="56">` : '<i></i>'}<p><b>${name}</b><span>${p == null ? 'Price in store' : (m.from ? 'from ' : '') + S23.money(p * l.qty)}${st.soldOut.includes(l.id) ? ', sold out today' : ''}</span></p>
-      <span class="step"><button type="button" id="s${k}-${i}-less" data-line="${i}" data-by="-1" aria-label="${l.qty === 1 ? 'Remove' : 'One less'} ${name}">&minus;</button><output>${l.qty}</output><button type="button" id="s${k}-${i}-more" data-line="${i}" data-by="1" aria-label="One more ${name}"${l.qty >= MOST ? ' disabled' : ''}>+</button></span></li>`;
-    }).join('')}</ul>${sum.text ? `<p class="total"><span>Total</span><b>${sum.text}</b></p>` : ''}${sum.ask ? '<p class="hint">Some prices are only shown in store. You pay there.</p>' : ''}${k ? '<p><a class="link" href="#menu">Add more from the menu</a></p>' : ''}`));
+      <span class="step"><button type="button" id="s-${i}-less" data-line="${i}" data-by="-1" aria-label="${l.qty === 1 ? 'Remove' : 'One less'} ${name}">&minus;</button><output>${l.qty}</output><button type="button" id="s-${i}-more" data-line="${i}" data-by="1" aria-label="One more ${name}"${l.qty >= MOST ? ' disabled' : ''}>+</button></span></li>`;
+    }).join('')}</ul>${sum.text ? `<p class="total"><span>Total</span><b>${sum.text}</b></p>` : ''}${sum.ask ? '<p class="hint">Some prices are only shown in store. You pay there.</p>' : ''}<p><button type="button" class="link" data-shut="menu">Add something else</button></p>`);
 }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-line], [data-start]');
+  const b = e.target.closest('[data-line]');
   if (!b) return;
-  if ('start' in b.dataset) return addToBag('blueberry-pancakes');
   const l = bag[+b.dataset.line]; l.qty = Math.min(MOST, l.qty + +b.dataset.by);
   $('said').textContent = l.qty ? `${S23.lineName(l)}, ${l.qty}` : `${S23.lineName(l)} removed`;
   saveBag();
@@ -220,14 +215,11 @@ form.elements.name.value = guest.get().name || '';
 form.elements.phone.value = guest.get().phone || '';
 
 const soldLine = (date, st) => (date === S23.sgt().date ? bag.find((l) => st.soldOut.includes(l.id)) : null); // sold out is a today thing
-const slotsOn = (date, st) => (soldLine(date, st) ? [] : S23.slots(date, new Date(), st, S23.waitFor(bag, st)));
-
-// The clock face: the slice is the cooking, its end is when you eat.
-$('ticks').innerHTML = Array.from({ length: 12 }, (_, i) => `<line x1="100" y1="14" x2="100" y2="22" transform="rotate(${i * 30} 100 100)"/>`).join('');
-function drawClock(time, wait) {
-  const end = time ? S23.toMins(time) : 0, a = ((end - wait) % 60) * 6, xy = (d) => `${100 + 84 * Math.sin(d * Math.PI / 180)} ${100 - 84 * Math.cos(d * Math.PI / 180)}`;
-  $('wedge').setAttribute('d', !time ? '' : wait >= 60 ? 'M100 16a84 84 0 1 1-.1 0z' : `M100 100L${xy(a)}A84 84 0 ${wait > 30 ? 1 : 0} 1 ${xy(a + wait * 6)}Z`);
-  $('hand-m').style.transform = `rotate(${end * 6}deg)`; $('hand-h').style.transform = `rotate(${end / 2}deg)`;
+// Half hours keep the choice short. Late in the day the quarter hours may be all that is left.
+function slotsOn(date, st) {
+  if (soldLine(date, st)) return [];
+  const all = S23.slots(date, new Date(), st, S23.waitFor(bag, st)), half = all.filter((t) => /[03]0$/.test(t));
+  return half.length ? half : all;
 }
 
 function renderOrder(st) {
@@ -239,7 +231,6 @@ function renderOrder(st) {
   const lost = pick.time && !times.includes(pick.time);
   if (lost) pick.time = null;
 
-  $('wait').textContent = st.pancakeWait;
   paint($('days'), week.map((d, i) => {
     const h = S23.hoursOn(d, st), under = !h ? 'Closed' : i === 0 ? 'Today' : dayMonth(d).split(' ')[1];
     return `<label class="pick"><input type="radio" name="date" id="d-${d}" value="${d}"${h ? '' : ' disabled'}><small>${day3(d)}</small><b>${+d.slice(8)}</b><small>${under}</small></label>`;
@@ -260,14 +251,53 @@ function renderOrder(st) {
   times.forEach((t) => { $('t-' + t).checked = t === pick.time; });
   if (lost) $('time-err').textContent = 'That time is no longer available. Pick another one.';
 
-  $('live').hidden = !times.length;
-  $('live').className = pick.time ? 'live' : 'live idle';
-  const wait = S23.waitFor(bag, st);
-  const say = pick.time ? `The kitchen starts at ${S23.label(S23.startAt(pick.time, wait))}, you eat at ${S23.label(pick.time)}.` : "Pick a time and we'll work out when to start cooking.";
+  $('live').hidden = !pick.time;
+  const start = pick.time && S23.label(S23.startAt(pick.time, S23.waitFor(bag, st)));
+  const say = !pick.time ? '' : bag.some((l) => dish(l.id).pancake)
+    ? `Pancakes take about ${st.pancakeWait} minutes, so we'll start at ${start}. They're ready when you sit down at ${S23.label(pick.time)}.`
+    : `We'll start at ${start}, so it's ready at ${S23.label(pick.time)}.`;
   if ($('live').textContent !== say) $('live').textContent = say;
-  drawClock(pick.time, wait);
-  form.querySelector('[type=submit]').disabled = !times.length;
+  if (pick.time) $('recap').textContent = `${bagCount()} ${bagCount() === 1 ? 'item' : 'items'}, ${pretty(pick.date)} at ${S23.label(pick.time)}`;
+  drawFoot(times);
 }
+
+/* Three steps: food, time, you */
+const checkout = $('checkout');
+let step = 1;
+function drawFoot(times) {
+  const { text, ask } = total(bag);
+  $('back').hidden = step === 1;
+  $('next').textContent = !bag.length ? 'See the menu' : ['Choose a time', 'Next', `Place order${text && !ask ? `, ${text}` : ''}`][step - 1];
+  $('next').disabled = step === 2 && !times.length;
+  $('stages').querySelectorAll('button').forEach((b, i) => {
+    i + 1 === step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
+    b.classList.toggle('did', i + 1 < step);
+    b.disabled = i + 1 > step; // forward only through the button, back any time
+  });
+}
+function goStep(n, focus = true) {
+  step = n;
+  [1, 2, 3].forEach((k) => { $('stage-' + k).hidden = k !== n; });
+  renderOrder(S23.get());
+  $('stage-' + n).scrollTop = 0;
+  if (focus) $('stage-' + n).querySelector('h2').focus({ preventScroll: true });
+}
+function openCheckout() {
+  if (placed) { placed = null; renderDone(S23.get()); }
+  $('bag-err').textContent = '';
+  if (!checkout.open) checkout.showModal();
+  goStep(1);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-order], [data-step], [data-shut]');
+  if (e.target === checkout) return checkout.close(); // the backdrop
+  if (!b) return;
+  if ('order' in b.dataset) { e.preventDefault(); openCheckout(); }
+  else if (b.dataset.step) goStep(+b.dataset.step);
+  else { checkout.close(); if (b.dataset.shut === 'menu' && !inMenu()) goWorld(0, false); }
+});
+const inMenu = () => { const r = flight.getBoundingClientRect(); return r.top <= 10 && r.bottom >= innerHeight - 10; };
+$('back').addEventListener('click', () => goStep(step - 1));
 
 const STATES = { new: 'Order placed', cooking: 'Cooking now', ready: 'Ready for you', served: 'Served', cancelled: 'Cancelled by the cafe' };
 function renderDone(st) {
@@ -279,10 +309,10 @@ function renderDone(st) {
   paint($('done'), `<p class="state" role="status">${esc(STATES[o.status] || STATES.new)}</p>
     <h3>See you ${esc(pretty(o.date))} at ${S23.label(o.time)}, ${esc(o.name)}</h3>
     <ul class="placed">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${sum.text ? `<p>Total ${sum.text}${sum.ask ? ", plus items priced in store" : ""}</p>` : ""}
-    <p class="lead">The kitchen starts at ${S23.label(o.start)}, you eat at ${S23.label(o.time)}.</p>
+    <p class="lead">We start cooking at ${S23.label(o.start)}, so it's ready when you arrive.</p>
     <p>Your order number is <b>${esc(o.ref)}</b>. Pay at the cafe. This doesn't reserve a table.</p>
     ${CONFIG.whatsapp ? '<p>Send the details on WhatsApp so the cafe gets them.</p>' : '<p>This is a demo, so nothing was sent to the cafe. The order shows in the owner dashboard on this device.</p>'}
-    <p class="acts">${CONFIG.whatsapp ? `<a class="btn" href="${esc(waLink(text))}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}<button class="link" type="button" id="again">Order another</button></p>`);
+    <p class="acts">${CONFIG.whatsapp ? `<a class="btn" href="${esc(waLink(text))}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}<button class="btn" type="button" id="again">Done</button></p>`);
 }
 
 form.addEventListener('change', (e) => {
@@ -297,15 +327,19 @@ form.addEventListener('click', (e) => {
 });
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (!bag.length) { checkout.close(); if (!inMenu()) goWorld(0, false); return; }
   renderOrder(S23.get()); // the clock or the cafe may have moved on since the page was drawn
-  const f = form.elements, person = checkPerson(f.name, f.phone);
-  $('order-err').textContent = '';
-  if (!bag.length) { $('bag-err').textContent = 'Add something to your order first.'; $('your-order').scrollIntoView({ block: 'center' }); $('your-order').focus({ preventScroll: true }); return; }
+  if (step === 1) return goStep(2);
   if (!pick.time) {
-    $('time-err').textContent ||= 'Pick an arrival time.';
+    if (step === 3) goStep(2);
+    $('time-err').textContent ||= 'Pick a time.';
     $('times').querySelector('input')?.focus();
     return;
   }
+  $('time-err').textContent = '';
+  if (step === 2) return goStep(3);
+  const f = form.elements, person = checkPerson(f.name, f.phone);
+  $('order-err').textContent = '';
   if (!person) return;
   const o = { name: f.name.value.trim(), phone: S23.phone(f.phone.value), date: pick.date, time: pick.time, pax: +f.pax.value, items: bag.map((l) => ({ ...l })), note: f.note.value.trim() };
   placed = S23.addOrder(o);
@@ -314,13 +348,11 @@ form.addEventListener('submit', (e) => {
   bag = []; saveBag();
   renderDone(S23.get());
   $('done').focus({ preventScroll: true });
-  $('done').scrollIntoView({ block: 'center' });
 });
 $('done').addEventListener('click', (e) => {
   if (e.target.id !== 'again') return;
-  placed = null; pick.time = null; form.elements.note.value = '';
-  renderDone(S23.get()); renderOrder(S23.get());
-  form.scrollIntoView(); $('d-' + pick.date)?.focus({ preventScroll: true });
+  pick.time = null; form.elements.note.value = '';
+  checkout.close();
 });
 
 /* Shop facts */
@@ -379,7 +411,7 @@ S23.subscribe(render);
 setInterval(() => render(S23.get()), 60e3);
 
 /* Page menu */
-['jump', 'bag'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target.closest('a')) $(id).hidePopover(); }));
+$('jump').addEventListener('click', (e) => { if (e.target.closest('a')) $('jump').hidePopover(); });
 $('jump').addEventListener('toggle', (e) => { $('burger').classList.toggle('x', e.newState === 'open'); $('burger').setAttribute('aria-label', e.newState === 'open' ? 'Close the page menu' : 'Open the page menu'); });
 
 /* Scroll: the hero flies into the pancake, the menu goes sideways, the hatch opens */
@@ -390,6 +422,7 @@ const hero = $('top'), drift = $('drift'), door = $('space'), eventsList = $('ev
 // The page has one background colour. It melts into the next section's as that section comes up.
 const melts = [[flight, '#b23a22'], [drift, '#efe0c8'], [door, '#bcd0da'], [$('events'), '#c9b6dc'], [$('visit'), '#251f45']];
 let pageColour = '';
+const moon = hero.querySelector('.sun'); // it fills the screen by the time the menu comes up, so it melts too
 function melt(at) {
   let colour = '#f2c66a';
   melts.forEach(([el, next], i) => {
@@ -397,7 +430,7 @@ function melt(at) {
     const t = clamp((0.72 - el.getBoundingClientRect().top / innerHeight) / 0.62);
     if (t > 0) colour = t === 1 ? next : `color-mix(in oklab, ${next} ${(t * 100).toFixed(1)}%, ${colour})`;
   });
-  if (colour !== pageColour) { pageColour = colour; document.body.style.backgroundColor = colour; track.lastElementChild.style.setProperty('--edge', colour); }
+  if (colour !== pageColour) { pageColour = colour; document.body.style.backgroundColor = moon.style.backgroundColor = colour; track.lastElementChild.style.setProperty('--edge', colour); }
 }
 let queued = false;
 function frame() {

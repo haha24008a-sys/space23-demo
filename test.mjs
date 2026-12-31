@@ -38,3 +38,5 @@ mem['s23-state'] = '{bad';
 assert.equal(S23.get().pancakeWait, 30);
 assert.equal(new Set(MENU.map((m) => m.id)).size, MENU.length);
 console.log('ok');
+// a wait that isn't a round number still offers quarter-hour arrivals, and never too early
+for (const w of [31, 37, 44]) { const s = S23.slots('2027-01-05', at('2027-01-05T08:00'), undefined, w); assert.ok(s.length && s.every((t) => S23.toMins(t) % 15 === 0) && S23.toMins(s[0]) >= 600 + w, String(w)); }

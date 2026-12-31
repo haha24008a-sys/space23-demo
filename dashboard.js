@@ -176,11 +176,16 @@ function renderToday(st, now) {
   paint('today-list', html);
 }
 
+const WAIT = [5, 120]; // shortest and longest pancake wait, in minutes
+function setWait(n) {
+  const was = S23.get().pancakeWait, to = Math.min(WAIT[1], Math.max(WAIT[0], n));
+  if (to !== was) save(() => ({ pancakeWait: to }), `${LIVE} Pancakes take ${to} minutes.${to !== n ? ` It can be ${WAIT[0]} to ${WAIT[1]}.` : ''}`, () => ({ pancakeWait: was }));
+}
 function renderMenu(st) {
   paint('wait', `<div class="wait"><div><h2>Pancake wait</h2><p>Orders with pancakes start this long before the guest arrives, everything else ${esc(st.otherWait)} minutes before. Orders already in keep their time.</p></div>
-    <div class="stepper"><button class="btn quiet" data-k="w-" data-do="wait" data-id="-5" aria-label="5 minutes less"${st.pancakeWait <= 10 ? ' aria-disabled="true"' : ''}>&minus;</button>
-    <output><b>${esc(st.pancakeWait)}</b> min</output>
-    <button class="btn quiet" data-k="w+" data-do="wait" data-id="5" aria-label="5 minutes more"${st.pancakeWait >= 60 ? ' aria-disabled="true"' : ''}>+</button></div></div>`);
+    <div class="stepper"><button class="btn quiet" data-k="w-" data-do="wait" data-id="-1" aria-label="1 minute less"${st.pancakeWait <= WAIT[0] ? ' aria-disabled="true"' : ''}>&minus;</button>
+    <label><input type="number" inputmode="numeric" id="wait-min" data-k="w-in" min="${WAIT[0]}" max="${WAIT[1]}" value="${esc(st.pancakeWait)}" aria-label="Pancake wait in minutes"> min</label>
+    <button class="btn quiet" data-k="w+" data-do="wait" data-id="1" aria-label="1 minute more"${st.pancakeWait >= WAIT[1] ? ' aria-disabled="true"' : ''}>+</button></div></div>`);
   paint('menu-list', CATS.map((c) => `<div class="cat w-${c.id}"><h2>${esc(c.name)}</h2><ul>${MENU.filter((m) => m.cat === c.id).map((m) => {
     const on = !st.soldOut.includes(m.id);
     return `<li><button class="dish${on ? '' : ' out'}" role="switch" aria-checked="${on}" aria-label="${esc(m.name)}, on the menu" data-k="m-${m.id}" data-do="dish" data-id="${m.id}">
@@ -270,10 +275,7 @@ const act = {
     const flip = (off) => (s) => ({ soldOut: off ? [...new Set([...s.soldOut, id])] : s.soldOut.filter((x) => x !== id) });
     save(flip(!out), `${LIVE} ${name} is ${out ? 'back on' : 'sold out'}.`, flip(out));
   },
-  wait(d) {
-    const was = S23.get().pancakeWait, to = Math.min(60, Math.max(10, was + Number(d)));
-    if (to !== was) save(() => ({ pancakeWait: to }), `${LIVE} Pancakes take ${to} minutes.`, () => ({ pancakeWait: was }));
-  },
+  wait(d) { setWait(S23.get().pancakeWait + Number(d)); },
   'edit-date'(date) {
     const x = S23.get().special.find((s) => s.date === date), f = $('#special-form');
     f.reset(); editDate = date;
@@ -311,6 +313,8 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- hours and forms ---------- */
+document.addEventListener('keydown', (e) => { if (e.target.id === 'wait-min' && e.key === 'Enter') e.target.blur(); });
+document.addEventListener('focusin', (e) => { if (e.target.id === 'wait-min') e.target.select(); });
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.hour) {
@@ -326,6 +330,10 @@ document.addEventListener('change', (e) => {
     }
     delete hourErrors[d];
     save(setDay(h), `${LIVE} ${DAYS[d]}: ${span(h).toLowerCase()}.`, setDay(was));
+  }
+  if (el.id === 'wait-min') {
+    if (el.value) setWait(Math.round(el.value));
+    const now = $('#wait-min'); now.value = S23.get().pancakeWait; // an empty or out of range number goes back to what is saved
   }
   if (el.name === 'closed') toggleTimes();
 });

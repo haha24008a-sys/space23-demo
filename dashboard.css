@@ -132,8 +132,10 @@ main > section { animation: turn .4s ease-out; }
 .wait p { max-width: 56ch; margin-top: 8px; }
 .stepper { display: flex; align-items: center; gap: 12px; }
 .stepper .btn { width: 60px; height: 60px; padding: 0; border-radius: 50%; font-size: 1.75rem; }
-.stepper output { min-width: 112px; text-align: center; font-weight: 700; }
-.stepper output b { font: 400 3.2rem/1 var(--big); }
+.stepper label { font-weight: 700; }
+.stepper input[type=number] { appearance: textfield; width: 118px; min-height: 64px; margin-right: 4px; padding: 0 6px; border: 2px dashed rgb(37 31 69 / .55); background: none; text-align: center; font: 400 3rem/1 var(--big); }
+.stepper input[type=number]:focus { border-style: solid; background: var(--paper); }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
 .cat { padding: 34px var(--gut) 38px; background: var(--bg); color: var(--fg); }
 .cat h2 { color: var(--ac); font-size: clamp(2.4rem, 5vw, 4rem); }
 .w-brunch { --bg: #b23a22; --fg: #fdf0dc; --ac: #f8cf7c; } .w-mains { --bg: #17403c; --fg: #f8e4d2; --ac: #f09a72; }

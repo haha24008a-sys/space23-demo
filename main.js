@@ -42,10 +42,10 @@ const worlds = CATS.map((c) => ({ ...c, items: MENU.filter((m) => m.cat === c.id
 const pic = (m, sm) => (m.img ? `<img src="assets/${sm ? 'sm' : 'food'}/${m.img}.webp" width="900" height="900" loading="lazy" alt="${sm ? '' : esc(m.name)}" draggable="false">` : `<span class="nopic">${esc(sm ? m.name[0] : m.name)}</span>`);
 track.innerHTML = worlds.map((w, wi) => `<article class="world w-${w.id}" id="w-${w.id}" data-w="${wi}" aria-labelledby="wh-${w.id}">
   <h2 id="wh-${w.id}">${esc(w.name)}</h2><p class="mood">${esc(w.mood)}</p>
-  <div class="orbit" style="--n:${w.items.length}">
+  <div class="plate"><div class="orbit" style="--n:${w.items.length}">
     <button type="button" class="planet" data-open aria-hidden="true" tabindex="-1"></button>
     ${w.items.map((m, i) => `<button type="button" class="sat" style="--i:${i}" data-pick="${i}" data-item="${m.id}" tabindex="-1" aria-hidden="true">${pic(m, true)}</button>`).join('')}
-  </div>
+  </div></div>
   <ul class="dishes">${w.items.map((m, i) => `<li data-item="${m.id}"><button type="button" class="dish" data-pick="${i}" aria-haspopup="dialog">
     <span class="dn">${esc(m.name)} <em class="sold" hidden>Sold out today</em></span><span class="dp">${esc(S23.price(m))}</span></button>
     <button type="button" class="plus" data-add="${m.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b hidden></b></button></li>`).join('')}</ul>
@@ -92,7 +92,7 @@ const flightTop = () => flight.getBoundingClientRect().top + scrollY;
 const legLength = () => (flight.offsetHeight - pin.offsetHeight) / last;
 function goWorld(i, smooth = true) {
   if (calm) { track.scrollTo({ left: track.children[i].offsetLeft }); flight.scrollIntoView(); return; }
-  const far = Math.abs(i - world) > 1 || scrollY < flightTop() - 10 || scrollY > flightTop() + flight.offsetHeight - innerHeight + 10;
+  const far = Math.abs(i - world) > 1 || scrollY < flightTop() - 10 || scrollY > flightTop() + flight.offsetHeight - pin.offsetHeight + 10;
   scrollTo({ top: flightTop() + i * legLength(), behavior: smooth && !far ? 'smooth' : 'instant' });
 }
 document.addEventListener('click', (e) => {
@@ -279,7 +279,7 @@ function goStep(n, focus = true) {
   step = n;
   [1, 2, 3].forEach((k) => { $('stage-' + k).hidden = k !== n; });
   renderOrder(S23.get());
-  $('stage-' + n).scrollTop = 0;
+  $('stage-' + n).scrollTop = checkout.scrollTop = 0;
   if (focus) $('stage-' + n).querySelector('h2').focus({ preventScroll: true });
 }
 function openCheckout() {
@@ -411,16 +411,39 @@ S23.subscribe(render);
 setInterval(() => render(S23.get()), 60e3);
 
 /* Page menu */
-$('jump').addEventListener('click', (e) => { if (e.target.closest('a')) $('jump').hidePopover(); });
-$('jump').addEventListener('toggle', (e) => { $('burger').classList.toggle('x', e.newState === 'open'); $('burger').setAttribute('aria-label', e.newState === 'open' ? 'Close the page menu' : 'Open the page menu'); });
+const burger = $('burger'), jump = $('jump');
+const drawBurger = (on) => { burger.classList.toggle('x', on); burger.setAttribute('aria-label', on ? 'Close the page menu' : 'Open the page menu'); };
+if ('popover' in HTMLElement.prototype) {
+  jump.addEventListener('click', (e) => { if (e.target.closest('a')) jump.hidePopover(); });
+  jump.addEventListener('toggle', (e) => drawBurger(e.newState === 'open'));
+} else { // older phones
+  const set = (on) => { jump.classList.toggle('on', on); drawBurger(on); };
+  document.addEventListener('click', (e) => set(!!e.target.closest('#burger') && !jump.classList.contains('on') || (jump.contains(e.target) && !e.target.closest('a'))));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+}
+
+/* Screen shape, measured with the browser's own bars showing so it holds still while they slide */
+const root = document.documentElement, ruler = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'ruler' }));
+let wide = innerWidth;
+function shape() {
+  if (!CSS.supports('height', '1svh') && (wide !== innerWidth || !root.style.getPropertyValue('--sv'))) root.style.setProperty('--sv', innerHeight / 100 + 'px');
+  const h = ruler.offsetHeight, flat = h < 500 && innerWidth > Math.max(h, 520);
+  root.classList.toggle('flat', flat); root.classList.toggle('short', !flat && h < 600); root.classList.toggle('tiny', !flat && h < 420);
+  const turned = wide !== innerWidth && !calm && menuOn;
+  wide = innerWidth;
+  if (turned) goWorld(world, false); // turning the phone keeps you on the same part of the menu
+}
+let menuOn = false;
+shape(); addEventListener('resize', shape);
 
 /* Scroll: the hero flies into the pancake, the menu goes sideways, the hatch opens */
 const clamp = (n) => Math.max(0, Math.min(1, n));
 const ease = (n) => n * n * (3 - 2 * n);
-const through = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+const through = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - el.firstElementChild.offsetHeight)); };
 const hero = $('top'), drift = $('drift'), door = $('space'), eventsList = $('events-list');
 // The page has one background colour. It melts into the next section's as that section comes up.
 const melts = [[flight, '#b23a22'], [drift, '#efe0c8'], [door, '#bcd0da'], [$('events'), '#c9b6dc'], [$('visit'), '#251f45']];
+const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 let pageColour = '';
 const moon = hero.querySelector('.sun'); // it fills the screen by the time the menu comes up, so it melts too
 function melt(at) {
@@ -428,9 +451,14 @@ function melt(at) {
   melts.forEach(([el, next], i) => {
     if (i === 1 && at > 2) colour = '#2b1812'; // by now the menu has moved on to Drinks
     const t = clamp((0.72 - el.getBoundingClientRect().top / innerHeight) / 0.62);
-    if (t > 0) colour = t === 1 ? next : `color-mix(in oklab, ${next} ${(t * 100).toFixed(1)}%, ${colour})`;
+    if (t > 0) colour = mix(colour, next, t);
   });
   if (colour !== pageColour) { pageColour = colour; document.body.style.backgroundColor = moon.style.backgroundColor = colour; track.lastElementChild.style.setProperty('--edge', colour); }
+}
+const bar = document.querySelector('.bar'), reading = [document.querySelector('.facts'), $('events'), $('visit'), document.querySelector('footer')];
+function drawBar() {
+  const on = reading.find((el) => { const r = el.getBoundingClientRect(); return r.top <= 60 && r.bottom > 60; });
+  bar.style.backgroundColor = !on ? '' : calm || on === reading[3] ? getComputedStyle(on).backgroundColor : pageColour;
 }
 let queued = false;
 function frame() {
@@ -440,15 +468,17 @@ function frame() {
   door.style.setProperty('--p', ease(clamp(through(door) * 1.25)).toFixed(4));
   const at = through(flight) * last, i = Math.min(last - 1, Math.floor(at));
   const x = i + ease(clamp((at - i - 0.25) / 0.5)); // rest on each world, then fly to the next
-  melt(at);
-  track.style.setProperty('--peek', ease(clamp(1 - flight.getBoundingClientRect().top / (innerHeight * 0.12))).toFixed(3));
+  melt(at); drawBar();
+  // On a phone the next world's edge only shows while moving: at rest it looks like a stray stripe.
+  const f = x - Math.floor(x);
+  track.style.setProperty('--peek', (innerWidth < 900 || root.classList.contains('flat') ? 4 * f * (1 - f) : ease(clamp(1 - flight.getBoundingClientRect().top / (innerHeight * 0.12)))).toFixed(3));
   track.style.transform = `translate3d(${-x * 100}%,0,0)`;
-  markWorld(Math.round(x));
+  markWorld(Math.round(x)); menuOn = inMenu();
   const r = eventsList.getBoundingClientRect();
   eventsList.style.setProperty('--slide', clamp((innerHeight - r.top) / (innerHeight * 0.5)).toFixed(4));
   document.body.classList.toggle('past-hero', scrollY > innerHeight * 0.5);
 }
-if (calm) { document.documentElement.classList.add('calm'); track.addEventListener('scroll', () => markWorld(Math.round(track.scrollLeft / track.clientWidth)), { passive: true }); markWorld(0); }
-else { document.documentElement.classList.add('melts'); const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame(); }
+if (calm) { root.classList.add('calm'); addEventListener('scroll', drawBar, { passive: true }); track.addEventListener('scroll', () => markWorld(Math.round(track.scrollLeft / track.clientWidth)), { passive: true }); markWorld(0); }
+else { root.classList.add('melts'); const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame(); }
 const start = worlds.findIndex((w) => location.hash === '#w-' + w.id);
 if (start >= 0) goWorld(start, false);

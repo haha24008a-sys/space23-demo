@@ -4,11 +4,12 @@
   --tomato: #a5311a; --paper: #fffaf0; --soft: #4a4473;
   --big: Gloock, "Bodoni 72", Didot, Georgia, serif;
   --gut: clamp(18px, 4vw, 64px);
-  --bg: var(--cream); --fg: var(--berry);
+  --bg: var(--cream); --fg: var(--berry); --sv: 1vh;
 }
+@supports (height: 1svh) { :root { --sv: 1svh; } }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: only light; }
 body { background: var(--bg); color: var(--fg); font: 500 1.0625rem/1.45 "Hanken Grotesk", system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: background-color .5s; overflow-x: clip; }
 body[data-tab=menu] { --bg: var(--butter); }
 body[data-tab=hours] { --bg: var(--cloud); }
@@ -40,20 +41,20 @@ button, summary, select, label.check { cursor: pointer; touch-action: manipulati
 .btn:active:not(.off) { transform: scale(.96); }
 
 /* The hello: the moon comes up, says something nice, then fills the screen. CSS alone ends it, so it can never get stuck. */
-.hello { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--berry); color: var(--butter); text-align: center; cursor: pointer; animation: away .35s 3.5s forwards; }
+.hello { position: fixed; inset: 0; box-shadow: 0 100px 0 var(--berry); z-index: 20; overflow: hidden; background: var(--berry); color: var(--butter); text-align: center; cursor: pointer; animation: away .35s 3.5s forwards; }
 .hello.skip-it { animation: away .2s forwards; }
 @keyframes away { to { opacity: 0; visibility: hidden; } }
-.hello-words { position: relative; z-index: 2; padding: 11svh 24px 0; animation: say .7s .35s cubic-bezier(.2, 1, .3, 1) backwards; }
-.hello-words p:first-child { font: 400 clamp(3.4rem, min(11vw, 17svh), 10rem)/.95 var(--big); letter-spacing: -.03em; text-wrap: balance; }
+.hello-words { position: relative; z-index: 2; padding: calc(11 * var(--sv)) 24px 0; animation: say .7s .35s cubic-bezier(.2, 1, .3, 1) backwards; }
+.hello-words p:first-child { font: 400 clamp(3.4rem, min(11vw, calc(17 * var(--sv))), 10rem)/.95 var(--big); letter-spacing: -.03em; text-wrap: balance; }
 .hello-words p:nth-child(2) { margin-top: 18px; color: var(--cream); font-size: clamp(1.25rem, 2.4vw, 1.8rem); font-weight: 600; }
 @keyframes say { from { transform: translateY(40px); opacity: 0; } }
-.hello-moon { --d: min(84vw, 62svh); position: absolute; left: 50%; bottom: calc(var(--d) * -.28); width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); animation: rise 1.3s cubic-bezier(.2, 1.1, .4, 1) backwards; }
+.hello-moon { --d: min(84vw, calc(62 * var(--sv))); position: absolute; left: 50%; bottom: calc(var(--d) * -.28); width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); animation: rise 1.3s cubic-bezier(.2, 1.1, .4, 1) backwards; }
 .hello-moon > i { position: absolute; inset: 0; border-radius: 50%; background: var(--butter); animation: fill .6s 3.05s cubic-bezier(.7, 0, .9, .6) forwards; }
 .hello-moon img { position: absolute; left: 11%; top: 2%; width: 78%; height: auto; animation: bob 2.4s ease-in-out infinite alternate, off .55s 3s ease-in forwards; }
-@keyframes rise { from { transform: translateY(70svh); } }
+@keyframes rise { from { transform: translateY(calc(70 * var(--sv))); } }
 @keyframes fill { to { transform: scale(6); } }
 @keyframes bob { to { translate: 0 -10px; } }
-@keyframes off { to { transform: translateY(-120svh); } }
+@keyframes off { to { transform: translateY(calc(-120 * var(--sv))); } }
 
 /* frame */
 .top { display: flex; align-items: center; gap: 8px; padding: 12px var(--gut); }
@@ -115,7 +116,7 @@ main > section { animation: turn .4s ease-out; }
 .order.late, .order.due { background: var(--paper); border: 0; border-radius: 32px; margin: 0 -10px 10px; padding: 24px 20px; }
 .order:is(.late, .due) + .order { border-top-color: transparent; }
 .undo svg { width: 20px; margin-right: 8px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-.undo:hover svg { transform: rotate(-35deg); }
+@media (hover: hover) { .undo:hover svg { transform: rotate(-35deg); } }
 .order .undo { min-height: 64px; border-radius: 32px; }
 .order.gone { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 1.125rem; }
 .just { animation: settle .45s cubic-bezier(.2, 1.2, .4, 1); }
@@ -200,6 +201,9 @@ textarea { border-radius: 22px; }
 
 @media (max-width: 480px) {
   .top .btn { padding: 0 13px; font-size: .875rem; white-space: nowrap; }
+  .top .mark img { width: 46px; height: 46px; } .top .btn { padding: 0 11px; font-size: .8125rem; }
+  /* the date gets its own line, so it never squeezes between the two day buttons or runs into the moon */
+  .days p { order: -1; flex: 1 0 100%; } .moon { top: 134px; }
   .day { gap: 4px; }
   .day .check { flex: 1 1 0; gap: 6px; font-size: .9375rem; }
   .day .check input { width: 42px; height: 28px; }
@@ -207,6 +211,14 @@ textarea { border-radius: 22px; }
   .day select { width: 91px; padding: 4px 0 4px 8px; font-size: .9375rem; }
   .day .shut { min-width: 187px; }
   .dish em { min-width: 86px; font-size: .9375rem; }
+}
+@media (max-width: 340px) {
+  .top .btn { white-space: normal; padding: 4px 10px; line-height: 1.1; } .nav a { font-size: .9rem; gap: 4px; } .hi { margin-right: 122px; font-size: 1.1rem; } .moon { width: 108px; height: 108px; } .sky h1 { font-size: 2.1rem; }
+  .stepper .btn { width: 52px; height: 52px; } .stepper { gap: 8px; }
+}
+/* a phone on its side */
+@media (max-height: 450px) and (max-width: 999px) {
+  .nav { bottom: 6px; } .nav a { min-height: 42px; }
 }
 @media (min-width: 700px) {
   .order { grid-template-columns: 150px 1fr 280px; align-items: start; padding: 28px 0; }
@@ -238,3 +250,7 @@ textarea { border-radius: 22px; }
   .btn:active { transform: none !important; }
   main > section, .just, .arrival, .hello-words, .hello-moon, .hello-moon > i, .hello-moon img { animation: none !important; }
 }
+@media (max-height: 450px) and (max-width: 999px) { #toast { top: 8px; bottom: auto; left: 8px; right: 8px; width: auto; } }
+@media (max-width: 440px) { #event-list .row, #special-list .row { flex-wrap: wrap; padding: 14px 0; } #event-list p, #special-list p { flex: 1 0 100%; } }
+@media (max-width: 370px) { .day .check { flex-basis: 100%; } .pair { grid-template-columns: 1fr; } }
+@media (max-width: 340px) { .dish { gap: 8px; } .dish span { min-width: 0; overflow-wrap: anywhere; } .dish em { min-width: 70px; } }

@@ -91,6 +91,25 @@ function timing(o, now) {
 }
 const STEP = { new: ['cooking', 'Start cooking', 'cooking'], cooking: ['ready', 'Mark ready', 'ready'], ready: ['served', 'Mark served', 'served'] };
 
+// One step back, for when someone taps by accident.
+const BACK = { cooking: ['new', 'not started'], ready: ['cooking', 'cooking'], served: ['ready', 'ready'] };
+const UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo';
+let touched = { ref: '', at: 0 }; // the order tapped last
+let leaving = '', leaveTimer = 0; // an order just served or cancelled keeps its place for a while, with Undo
+function tap(ref) { // false for the second tap of a double tap
+  if (touched.ref === ref && Date.now() - touched.at < 600) return false;
+  touched = { ref, at: Date.now() };
+  return true;
+}
+function linger(ref) {
+  leaving = ref;
+  clearTimeout(leaveTimer);
+  leaveTimer = setTimeout(() => ($('.gone')?.matches(':focus-within') ? linger(ref) : (leaving = '', render())), 12000);
+}
+const isJust = (o) => touched.ref === o.ref && Date.now() - touched.at < 600;
+const goneRow = (o) => `<li class="order gone${isJust(o) ? ' just' : ''}"><p><b>${esc(o.name)}</b> is ${o.status === 'served' ? 'served. Nice work.' : 'cancelled.'}</p>
+    <button class="btn quiet undo" data-k="step-${esc(o.ref)}" data-do="back" data-id="${esc(o.ref)}">${UNDO}<span class="sr"> for ${esc(o.name)}</span></button></li>`;
+
 function orderRow(o, now) {
   const t = timing(o, now), ref = esc(o.ref), step = STEP[o.status], phone = S23.phone(o.phone);
   const contact = o.sample ? 'Sample, no phone' : phone ? `<a href="tel:+65${phone}">${phone.slice(0, 4)} ${phone.slice(4)}</a>` : esc(o.phone);
@@ -98,7 +117,7 @@ function orderRow(o, now) {
   const message = o.status !== 'ready' ? '' : o.sample || !phone
     ? `<span class="btn quiet off">${o.sample ? 'WhatsApp is off for samples' : 'No mobile number to message'}</span>`
     : `<a class="btn quiet" data-k="wa-${ref}" href="${esc(wa(phone, msg))}" target="_blank" rel="noopener">Message guest on WhatsApp</a>`;
-  return `<li class="order ${esc(o.status)}${t.late ? ' late' : ''}${t.due ? ' due' : ''}">
+  return `<li class="order ${esc(o.status)}${t.late ? ' late' : ''}${t.due ? ' due' : ''}${isJust(o) ? ' just' : ''}">
     <div class="start"><span>${o.status === 'new' ? 'Start cooking' : 'Planned start'}</span><strong>${bigClock(o.start)}</strong></div>
     <div class="who">
       <p class="say">${esc(t.text)}</p>
@@ -110,6 +129,7 @@ function orderRow(o, now) {
     </div>
     <div class="acts">
       <button class="btn main step" data-k="step-${ref}" data-do="step" data-id="${ref}">${step[1]}<span class="sr"> for ${esc(o.name)}</span></button>
+      ${BACK[o.status] ? `<button class="btn quiet undo" data-k="undo-${ref}" data-do="back" data-id="${ref}">${UNDO}<span class="sr">, ${esc(o.name)} is ${BACK[o.status][1]}</span></button>` : ''}
       ${message}
       <button class="btn quiet" data-k="cancel-${ref}" data-do="cancel" data-id="${ref}">Cancel<span class="sr"> order for ${esc(o.name)}</span></button>
     </div></li>`;
@@ -118,7 +138,7 @@ function orderRow(o, now) {
 function renderToday(st, now) {
   const day = viewDay || now.date, isToday = day === now.date, h = S23.hoursOn(day, st);
   const all = st.orders.filter((o) => o.date === day).sort((a, b) => S23.toMins(a.start) - S23.toMins(b.start) || S23.toMins(a.time) - S23.toMins(b.time));
-  const active = all.filter(isActive), done = all.filter((o) => !isActive(o));
+  const active = all.filter(isActive), done = all.filter((o) => !isActive(o) && o.ref !== leaving), shown = all.filter((o) => isActive(o) || o.ref === leaving);
   const toMake = active.filter((o) => o.status !== 'ready');
   const fresh = active.filter((o) => o.status === 'new');
   const overdue = isToday ? fresh.filter((o) => S23.toMins(o.start) <= now.mins) : [];
@@ -155,12 +175,12 @@ function renderToday(st, now) {
   const later = [...new Set(st.orders.filter((o) => isActive(o) && o.date > day).map((o) => o.date))].sort()[0];
   const laterBtn = later ? `<button class="btn quiet" data-k="later" data-do="day" data-id="${esc(later)}">See ${dayName(later)}, ${count(st.orders.filter((o) => o.date === later && isActive(o)).length, 'order')}</button>` : '';
   let html = '';
-  if (active.length) {
+  if (shown.length) {
     html = '<ol class="queue">';
     let marked = !isToday;
-    for (const o of active) {
+    for (const o of shown) {
       if (!marked && S23.toMins(o.start) > now.mins) { html += `<li class="now"><span>Now, ${clock(S23.toTime(now.mins))}</span></li>`; marked = true; }
-      html += orderRow(o, now);
+      html += isActive(o) ? orderRow(o, now) : goneRow(o);
     }
     html += '</ol>';
   } else {
@@ -260,15 +280,22 @@ const act = {
   day(id) { viewDay = id && id !== S23.sgt().date ? id : null; render(); },
   step(ref) {
     const o = S23.get().orders.find((x) => x.ref === ref), step = STEP[o?.status];
-    if (step) save(patchOrder(ref, { status: step[0] }), step[0] === 'served' ? `${o.name} is served. Nice work.` : `Saved. ${o.name} is ${step[2]}.`, patchOrder(ref, { status: o.status }));
+    if (!step || !tap(ref)) return;
+    if (step[0] === 'served') linger(ref);
+    save(patchOrder(ref, { status: step[0] }), step[0] === 'served' ? `${o.name} is served. Nice work.` : `Saved. ${o.name} is ${step[2]}.`, patchOrder(ref, { status: o.status }));
   },
   cancel(ref) {
     const o = S23.get().orders.find((x) => x.ref === ref);
-    if (o) save(patchOrder(ref, { status: 'cancelled', was: o.status }), `Cancelled ${o.name}.${o.sample ? '' : ' The guest has not been told.'}`, patchOrder(ref, { status: o.status }));
+    if (!o || !tap(ref)) return;
+    linger(ref);
+    save(patchOrder(ref, { status: 'cancelled', was: o.status }), `Cancelled ${o.name}.${o.sample ? '' : ' The guest has not been told.'}`, patchOrder(ref, { status: o.status }));
   },
   back(ref) {
     const o = S23.get().orders.find((x) => x.ref === ref);
-    if (o) save(patchOrder(ref, { status: o.status === 'served' ? 'ready' : STEP[o.was] ? o.was : 'new' }), `Saved. ${o.name} is back in the queue.`);
+    if (!o || !tap(ref)) return;
+    const to = BACK[o.status]?.[0] || (STEP[o.was] ? o.was : 'new');
+    if (leaving === ref) leaving = '';
+    save(patchOrder(ref, { status: to }), `Undone. ${o.name} is ${{ new: 'not started', cooking: 'cooking', ready: 'ready' }[to]}.`);
   },
   dish(id) {
     const out = S23.get().soldOut.includes(id), name = MENU.find((m) => m.id === id).name;

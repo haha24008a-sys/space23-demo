@@ -114,6 +114,12 @@ main > section { animation: turn .4s ease-out; }
 .order.ready .step { background: var(--leaf); border-color: var(--leaf); }
 .order.late, .order.due { background: var(--paper); border: 0; border-radius: 32px; margin: 0 -10px 10px; padding: 24px 20px; }
 .order:is(.late, .due) + .order { border-top-color: transparent; }
+.undo svg { width: 20px; margin-right: 8px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.undo:hover svg { transform: rotate(-35deg); }
+.order .undo { min-height: 64px; border-radius: 32px; }
+.order.gone { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 1.125rem; }
+.just { animation: settle .45s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes settle { from { transform: translateX(22px); opacity: .2; } }
 .late .start strong { color: var(--tomato); }
 .now { display: flex; align-items: center; gap: 14px; font-weight: 800; padding: 10px 0 0; }
 .now::after { content: ""; flex: 1; height: 3px; border-radius: 2px; background: var(--berry); }
@@ -230,5 +236,5 @@ textarea { border-radius: 22px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   .btn:active { transform: none !important; }
-  main > section, .arrival, .hello-words, .hello-moon, .hello-moon > i, .hello-moon img { animation: none !important; }
+  main > section, .just, .arrival, .hello-words, .hello-moon, .hello-moon > i, .hello-moon img { animation: none !important; }
 }

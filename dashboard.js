@@ -52,12 +52,26 @@ function paint(id, html) {
   if (had) ((had.dataset.k && [...el.querySelectorAll('[data-k]')].find((x) => x.dataset.k === had.dataset.k)) || $('#main')).focus({ preventScroll: true });
 }
 
+// Something nice to start on. The line changes every day.
+const CHEER = {
+  before: ["Let's make someone's day.", 'First coffee is for you.', "You've got this, team.", 'Ready when you are.'],
+  open: ['Nice work so far.', 'Looking good out there.', "You're doing great.", 'One order at a time.'],
+};
+function greeting(st, now) {
+  const h = S23.hoursOn(now.date, st), n = now.mins, lines = CHEER[h && n < S23.toMins(h[0]) + 120 ? 'before' : 'open'];
+  return {
+    hi: n < 720 ? 'Good morning' : n < 1080 ? 'Good afternoon' : 'Good evening',
+    line: !h ? "It's a day off. Enjoy it." : n >= S23.toMins(h[1]) ? "That's a wrap. Thanks for today." : lines[+now.date.slice(8) % lines.length],
+  };
+}
+
 function render() {
   const st = S23.get(), now = S23.sgt();
   const samples = st.orders.some((o) => o.sample);
   paint('sample', `<button class="btn quiet" data-k="sample" data-do="${samples ? 'clear' : 'load'}-sample">${samples ? 'Clear sample data' : 'Load sample day'}</button>`);
   const left = st.orders.filter((o) => o.date === now.date && isActive(o)).length;
   paint('badge', left ? `<b>${left}<span class="sr"> open orders</span></b>` : '');
+  paint('moon-time', esc(clock(S23.toTime(now.mins))));
   renderToday(st, now);
   renderMenu(st);
   renderHours(st, now);
@@ -89,7 +103,7 @@ function orderRow(o, now) {
     <div class="who">
       <p class="say">${esc(t.text)}</p>
       <h2>${esc(o.name)}</h2>
-      <ul class="items">${lineList(o).map((l) => `<li>${l}</li>`).join('')}</ul>
+      <ul class="items">${S23.lines(o).map((l, i) => { const img = MENU.find((m) => m.id === l.id)?.img; return `<li>${img ? `<img src="assets/sm/${esc(img)}.webp" alt="" width="44" height="44">` : '<i></i>'}${lineList(o)[i]}</li>`; }).join('')}</ul>
       <p class="facts"><span>Arrives <b>${esc(clock(o.time))}</b></span> <span>Party of <b>${esc(o.pax)}</b></span></p>
       ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
       <p class="small"><span>${ref}</span> <span>${contact}</span></p>
@@ -116,7 +130,8 @@ function renderToday(st, now) {
   else if (!active.length) line = 'All done';
   else if (overdue.length) line = `Start ${overdue.length === 1 ? '1 order' : overdue.length + ' orders'} now${next ? `, next at ${clock(next.start)}` : ''}`;
   else line = next ? `Next start ${clock(next.start)}` : 'Nothing left to start';
-  if (all.length) line += `. ${count(items(toMake), 'item')} left ${isToday ? 'today' : 'to make'}.`;
+  if (!active.length && all.length) line += isToday ? '. Nice work today.' : '.';
+  else if (all.length) line += `. ${count(items(toMake), 'item')} left ${isToday ? 'today' : 'to make'}.`;
 
   const soon = !h ? '' : `Open ${span(h)}.`;
   const warn = [
@@ -124,14 +139,17 @@ function renderToday(st, now) {
     h && active.some((o) => S23.toMins(o.time) >= S23.toMins(h[1]) || S23.toMins(o.time) < S23.toMins(h[0])) ? 'Some guests are booked outside the opening hours for this day.' : '',
     isToday && st.soldOut.includes('blueberry-pancakes') ? 'Pancakes are marked sold out on the website.' : '',
   ].filter(Boolean);
+  const hello = greeting(st, now), kept = all.filter((o) => o.status !== 'cancelled'); // one little moon per order, filling up as it goes
   paint('today-head', `
     <div class="days">
       <button class="btn quiet" data-k="prev" data-do="day" data-id="${S23.addDays(day, -1)}" aria-label="${dayName(S23.addDays(day, -1))}, previous day">${dayName(S23.addDays(day, -1)).slice(0, -4)}</button>
-      <p><b>${isToday ? 'Today, ' : ''}${dayName(day)}</b> <span>${isToday ? `It is ${clock(S23.toTime(now.mins))}. ` : ''}${soon}</span></p>
+      <p><b>${isToday ? 'Today, ' : ''}${dayName(day)}</b> <span>${isToday ? `<span class="sr">It is ${clock(S23.toTime(now.mins))}.</span>` : ''}${soon}</span></p>
       <button class="btn quiet" data-k="next" data-do="day" data-id="${S23.addDays(day, 1)}" aria-label="${dayName(S23.addDays(day, 1))}, next day">${dayName(S23.addDays(day, 1)).slice(0, -4)}</button>
       ${isToday ? '' : '<button class="btn quiet" data-k="today" data-do="day" data-id="">Go to today</button>'}
     </div>
+    <p class="hi">${isToday ? `${hello.hi}. ${hello.line}` : ''}</p>
     <h1 id="h-today">${line}</h1>
+    ${kept.length ? `<p class="phases">${kept.map((o) => `<i class="${esc(o.status)}"></i>`).join('')}<span>${kept.filter((o) => o.status === 'served').length} of ${kept.length} served</span></p>` : ''}
     ${warn.map((w) => `<p class="warn">${w}</p>`).join('')}`);
 
   const later = [...new Set(st.orders.filter((o) => isActive(o) && o.date > day).map((o) => o.date))].sort()[0];
@@ -163,7 +181,7 @@ function renderMenu(st) {
     <div class="stepper"><button class="btn quiet" data-k="w-" data-do="wait" data-id="-5" aria-label="5 minutes less"${st.pancakeWait <= 10 ? ' aria-disabled="true"' : ''}>&minus;</button>
     <output><b>${esc(st.pancakeWait)}</b> min</output>
     <button class="btn quiet" data-k="w+" data-do="wait" data-id="5" aria-label="5 minutes more"${st.pancakeWait >= 60 ? ' aria-disabled="true"' : ''}>+</button></div></div>`);
-  paint('menu-list', CATS.map((c) => `<div class="cat"><h2>${esc(c.name)}</h2><ul>${MENU.filter((m) => m.cat === c.id).map((m) => {
+  paint('menu-list', CATS.map((c) => `<div class="cat w-${c.id}"><h2>${esc(c.name)}</h2><ul>${MENU.filter((m) => m.cat === c.id).map((m) => {
     const on = !st.soldOut.includes(m.id);
     return `<li><button class="dish${on ? '' : ' out'}" role="switch" aria-checked="${on}" aria-label="${esc(m.name)}, on the menu" data-k="m-${m.id}" data-do="dish" data-id="${m.id}">
       ${m.img ? `<img src="assets/food/${m.img}.webp" alt="" loading="lazy" width="56" height="56">` : '<i></i>'}
@@ -237,7 +255,7 @@ const act = {
   day(id) { viewDay = id && id !== S23.sgt().date ? id : null; render(); },
   step(ref) {
     const o = S23.get().orders.find((x) => x.ref === ref), step = STEP[o?.status];
-    if (step) save(patchOrder(ref, { status: step[0] }), `Saved. ${o.name} is ${step[2]}.`, patchOrder(ref, { status: o.status }));
+    if (step) save(patchOrder(ref, { status: step[0] }), step[0] === 'served' ? `${o.name} is served. Nice work.` : `Saved. ${o.name} is ${step[2]}.`, patchOrder(ref, { status: o.status }));
   },
   cancel(ref) {
     const o = S23.get().orders.find((x) => x.ref === ref);
@@ -393,6 +411,11 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('toggle', (e) => { if (e.target.matches('.done')) doneOpen = e.target.open; }, true);
+{ // the hello screen: tap or press any key to skip it
+  const g = greeting(S23.get(), S23.sgt()), el = $('#hello'), skip = () => el.classList.add('skip-it');
+  $('#hello-hi').textContent = `${g.hi}.`; $('#hello-line').textContent = g.line;
+  el.addEventListener('click', skip); addEventListener('keydown', skip, { once: true });
+}
 fillTimes(['10:00', '17:00']);
 S23.subscribe((st) => { noticeArrivals(st); render(); });
 setInterval(render, 10000); // minutes move on

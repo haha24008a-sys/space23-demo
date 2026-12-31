@@ -8,13 +8,18 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;800;900&display=swap">
-<link rel="stylesheet" href="dashboard.css?v=6">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;800;900&display=swap">
+<link rel="preload" as="image" href="assets/mascot.webp">
+<link rel="stylesheet" href="dashboard.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="hello" id="hello" aria-hidden="true">
+  <div class="hello-words"><p id="hello-hi">Hello</p><p id="hello-line"></p></div>
+  <div class="hello-moon"><i></i><img src="assets/mascot.webp" width="900" height="873" alt=""></div>
+</div>
 <header class="top">
-  <p class="mark">SPACE23</p>
+  <p class="mark"><img src="assets/logo.png" width="54" height="54" alt="Space 23 dashboard"></p>
   <a class="btn quiet" href="index.html" target="_blank" rel="noopener">View website</a>
   <div id="sample"></div>
 </header>
@@ -25,24 +30,27 @@
   <a href="#events">Events</a>
 </nav>
 <main id="main" tabindex="-1">
-  <p class="demo">Demo: data stays in this browser. A staff login and shared database come before real use.</p>
   <div id="arrival" role="status"></div>
 
   <section id="p-today" aria-labelledby="h-today">
-    <div id="today-head"></div>
-    <div id="today-list"></div>
+    <div class="sky">
+      <div id="today-head"></div>
+      <div class="moon" aria-hidden="true"><p id="moon-time"></p><img src="assets/mascot.webp" width="900" height="873" alt=""></div>
+    </div>
+    <div id="today-list" class="pad"></div>
   </section>
 
   <section id="p-menu" aria-labelledby="h-menu" hidden>
+    <div class="intro">
     <h1 id="h-menu">Menu</h1>
     <p class="lead">Tap a dish when it runs out. Tap again when it is back. Everything comes back on the next day.</p>
     <div id="wait"></div>
+    </div>
     <div id="menu-list"></div>
   </section>
 
   <section id="p-hours" aria-labelledby="h-hours" hidden>
-    <h1 id="h-hours">Hours</h1>
-    <div id="preview"></div>
+    <div class="head"><h1 id="h-hours">Hours</h1><div id="preview"></div></div>
     <div class="two">
       <div>
         <h2>Every week</h2>
@@ -77,11 +85,13 @@
   </section>
 
   <section id="p-events" aria-labelledby="h-events" hidden>
-    <h1 id="h-events">Events</h1>
+    <div class="head"><h1 id="h-events">Events</h1></div>
     <div class="two">
       <div>
         <h2>What's on</h2>
         <div id="event-list"></div>
+      </div>
+      <div>
         <form id="event-form" class="form" novalidate>
           <h3 id="event-title">Add an event</h3>
           <div class="pair">
@@ -96,10 +106,11 @@
       </div>
     </div>
   </section>
+  <p class="demo">Demo: data stays in this browser. A staff login and shared database come before real use.</p>
 </main>
 <div id="toast"><p role="status"></p><button type="button" data-do="undo" hidden>Undo</button><button type="button" data-do="dismiss" aria-label="Dismiss message">Close</button></div>
-<script src="data.js?v=6"></script>
-<script src="store.js?v=6"></script>
-<script src="dashboard.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="store.js?v=7"></script>
+<script src="dashboard.js?v=7"></script>
 </body>
 </html>

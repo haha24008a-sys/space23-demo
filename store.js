@@ -53,11 +53,11 @@ const S23 = (() => {
     }
     return { open: false, text: 'Closed for now' };
   }
-  // Arrival times for pancakes: the griddle needs `pancakeWait` minutes after opening (or after now), last arrival an hour before closing.
-  function slots(date, now = new Date(), st = get()) {
+  // Arrival times: the kitchen needs `wait` minutes after opening (or after now), last arrival an hour before closing.
+  function slots(date, now = new Date(), st = get(), wait = st.pancakeWait) {
     const h = hoursOn(date, st), t = sgt(now);
     if (!h || date < t.date) return [];
-    const earliest = Math.max(toMins(h[0]), date === t.date ? t.mins : 0) + st.pancakeWait;
+    const earliest = Math.max(toMins(h[0]), date === t.date ? t.mins : 0) + wait;
     const out = [];
     for (let n = Math.ceil(earliest / 15) * 15; n <= toMins(h[1]) - 60; n += 15) out.push(toTime(n));
     return out;
@@ -67,14 +67,21 @@ const S23 = (() => {
   function phone(raw) { const d = String(raw).replace(/\D/g, '').replace(/^65(?=\d{8}$)/, ''); return /^[89]\d{7}$/.test(d) ? d : null; }
   const ref = (p) => `${p}-${Array.from({ length: 4 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)]).join('')}`;
 
-  // o: { name, phone, date, time, pax, qty, note }. status: new -> cooking -> ready -> served, or cancelled
+  // Lines are { id, opt, qty }. Orders from before the bag only had a number of pancake plates.
+  const PANCAKES = 'blueberry-pancakes';
+  const lines = (o) => o.items || [{ id: PANCAKES, opt: '', qty: Number(o.qty) || 1 }];
+  const waitFor = (items, st = get()) => (!items.length || items.some((l) => l.id === PANCAKES) ? st.pancakeWait : st.otherWait);
+  function lineName(l) { const m = MENU.find((x) => x.id === l.id); return (m ? m.name : 'Removed dish') + (l.opt ? `, ${l.opt.toLowerCase()}` : ''); }
+  function linePrice(l) { const m = MENU.find((x) => x.id === l.id), o = m?.opts?.find((x) => x[0] === l.opt); return o ? o[1] : m?.price ?? null; }
+
+  // o: { name, phone, date, time, pax, items, note }. status: new -> cooking -> ready -> served, or cancelled
   function addOrder(o) {
     const st = get();
-    const order = { ...o, ref: ref('S23'), start: startAt(o.time, st.pancakeWait), status: 'new', created: new Date().toISOString() };
+    const order = { ...o, ref: ref('S23'), start: startAt(o.time, waitFor(lines(o), st)), status: 'new', created: new Date().toISOString() };
     return set({ orders: [...st.orders, order] }) ? order : null;
   }
   const money = (n) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
   const price = (m) => (m.price == null ? 'Ask in store' : (m.from ? 'from ' : '') + money(m.price));
 
-  return { get, set, reset, subscribe, sgt, hoursOn, status, slots, startAt, addOrder, phone, label, weekday, addDays, toMins, toTime, money, price };
+  return { get, set, reset, subscribe, sgt, hoursOn, status, slots, startAt, addOrder, lines, lineName, linePrice, waitFor, phone, label, weekday, addDays, toMins, toTime, money, price };
 })();

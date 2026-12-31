@@ -10,7 +10,8 @@ const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const ago = (n) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 const wa = (phone, text) => `https://wa.me/65${phone}?text=${encodeURIComponent(text)}`;
 const isActive = (o) => !['served', 'cancelled'].includes(o.status);
-const plates = (list) => list.reduce((n, o) => n + (Number(o.qty) || 1), 0);
+const items = (list) => list.flatMap(S23.lines).reduce((n, l) => n + l.qty, 0);
+const lineList = (o) => S23.lines(o).map((l) => `${l.qty} x ${esc(S23.lineName(l))}`);
 
 let viewDay = null; // null = today, so the page rolls over at midnight
 let doneOpen = false;
@@ -66,29 +67,30 @@ function render() {
 function timing(o, now) {
   const start = S23.toMins(o.start), due = S23.toMins(o.time), n = now.mins;
   if (o.date < now.date) return { late: true, text: `Never finished. It was due ${dayName(o.date)}.` };
-  if (o.date > now.date) return { text: o.status === 'new' ? '' : { cooking: 'On the griddle', ready: 'Ready' }[o.status] };
+  if (o.date > now.date) return { text: o.status === 'new' ? '' : { cooking: 'Cooking', ready: 'Ready' }[o.status] };
   const guest = due > n ? `Guest due in ${ago(due - n)}` : due === n ? 'Guest due now' : `Guest was due ${ago(n - due)} ago`;
   if (o.status === 'ready') return { text: `Ready. ${guest}.` };
-  if (o.status === 'cooking') return { hot: true, late: due < n, text: due < n ? `Running late. ${guest}.` : `On the griddle. ${guest}.` };
-  if (start < n) return { late: true, due: true, text: `${ago(n - start)} late. Start the griddle now.` };
-  if (start === n) return { due: true, text: 'Start the griddle now.' };
+  if (o.status === 'cooking') return { hot: true, late: due < n, text: due < n ? `Running late. ${guest}.` : `Cooking. ${guest}.` };
+  if (start < n) return { late: true, due: true, text: `${ago(n - start)} late. Start cooking now.` };
+  if (start === n) return { due: true, text: 'Start cooking now.' };
   return { text: `Start in ${ago(start - n)}` };
 }
-const STEP = { new: ['cooking', 'Start cooking', 'on the griddle'], cooking: ['ready', 'Mark ready', 'ready'], ready: ['served', 'Mark served', 'served'] };
+const STEP = { new: ['cooking', 'Start cooking', 'cooking'], cooking: ['ready', 'Mark ready', 'ready'], ready: ['served', 'Mark served', 'served'] };
 
 function orderRow(o, now) {
   const t = timing(o, now), ref = esc(o.ref), step = STEP[o.status], phone = S23.phone(o.phone);
   const contact = o.sample ? 'Sample, no phone' : phone ? `<a href="tel:+65${phone}">${phone.slice(0, 4)} ${phone.slice(4)}</a>` : esc(o.phone);
-  const msg = `Hi ${o.name}, your blueberry pancakes are ready at Space 23, ${CONFIG.address}. Your order is ${o.ref}. See you soon.`;
+  const msg = `Hi ${o.name}, your order is ready at Space 23, ${CONFIG.address}. Your order number is ${o.ref}. See you soon.`;
   const message = o.status !== 'ready' ? '' : o.sample || !phone
     ? `<span class="btn quiet off">${o.sample ? 'WhatsApp is off for samples' : 'No mobile number to message'}</span>`
     : `<a class="btn quiet" data-k="wa-${ref}" href="${esc(wa(phone, msg))}" target="_blank" rel="noopener">Message guest on WhatsApp</a>`;
   return `<li class="order ${esc(o.status)}${t.late ? ' late' : ''}${t.due ? ' due' : ''}">
-    <div class="start"><span>${o.status === 'new' ? 'Start griddle' : 'Planned start'}</span><strong>${bigClock(o.start)}</strong></div>
+    <div class="start"><span>${o.status === 'new' ? 'Start cooking' : 'Planned start'}</span><strong>${bigClock(o.start)}</strong></div>
     <div class="who">
       <p class="say">${esc(t.text)}</p>
       <h2>${esc(o.name)}</h2>
-      <p class="facts"><b>${count(Number(o.qty) || 1, 'plate')}</b> <span>Arrives <b>${esc(clock(o.time))}</b></span> <span>Party of <b>${esc(o.pax)}</b></span></p>
+      <ul class="items">${lineList(o).map((l) => `<li>${l}</li>`).join('')}</ul>
+      <p class="facts"><span>Arrives <b>${esc(clock(o.time))}</b></span> <span>Party of <b>${esc(o.pax)}</b></span></p>
       ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
       <p class="small"><span>${ref}</span> <span>${contact}</span></p>
     </div>
@@ -110,11 +112,11 @@ function renderToday(st, now) {
   const closedNow = isToday && h && now.mins >= S23.toMins(h[1]);
 
   let line;
-  if (!all.length) line = !h ? `Closed ${isToday ? 'today' : 'this day'}` : closedNow ? 'Closed for the day' : 'No pancakes ordered yet';
+  if (!all.length) line = !h ? `Closed ${isToday ? 'today' : 'this day'}` : closedNow ? 'Closed for the day' : 'No orders yet';
   else if (!active.length) line = 'All done';
   else if (overdue.length) line = `Start ${overdue.length === 1 ? '1 order' : overdue.length + ' orders'} now${next ? `, next at ${clock(next.start)}` : ''}`;
   else line = next ? `Next start ${clock(next.start)}` : 'Nothing left to start';
-  if (all.length) line += `. ${count(plates(toMake), 'plate')} left ${isToday ? 'today' : 'to make'}.`;
+  if (all.length) line += `. ${count(items(toMake), 'item')} left ${isToday ? 'today' : 'to make'}.`;
 
   const soon = !h ? '' : `Open ${span(h)}.`;
   const warn = [
@@ -145,19 +147,19 @@ function renderToday(st, now) {
     html += '</ol>';
   } else {
     html = `<div class="empty"><p>${!st.orders.length
-      ? 'When a guest orders pancakes ahead on the website, the order lands here with the time to start the griddle. Load a sample day to see it working.'
+      ? 'When a guest orders ahead on the website, the order lands here with the time to start cooking. Load a sample day to see it working.'
       : all.length ? 'Every order for this day is served or cancelled.' : 'Orders from the website show up here by themselves.'}</p>
       ${!st.orders.length ? '<button class="btn main" data-k="load2" data-do="load-sample">Load sample day</button>' : ''}</div>`;
   }
   html += laterBtn && `<p class="later">${laterBtn}</p>`;
   if (done.length) html += `<details class="done"${doneOpen ? ' open' : ''}><summary data-k="done">Served and cancelled (${done.length})</summary><ul>${done.map((o) => `
-    <li><p><b>${esc(clock(o.time))}</b> ${esc(o.name)}, ${count(Number(o.qty) || 1, 'plate')}. ${o.status === 'served' ? 'Served' : 'Cancelled'}. <span class="small">${esc(o.ref)}${o.sample ? '' : ' ' + esc(o.phone)}</span></p>
+    <li><p><b>${esc(clock(o.time))}</b> ${esc(o.name)}, ${lineList(o).join(', ')}. ${o.status === 'served' ? 'Served' : 'Cancelled'}. <span class="small">${esc(o.ref)}${o.sample ? '' : ' ' + esc(o.phone)}</span></p>
     <button class="btn quiet" data-k="back-${esc(o.ref)}" data-do="back" data-id="${esc(o.ref)}">Put back<span class="sr"> ${esc(o.name)}</span></button></li>`).join('')}</ul></details>`;
   paint('today-list', html);
 }
 
 function renderMenu(st) {
-  paint('wait', `<div class="wait"><div><h2>Pancake wait</h2><p>New orders start the griddle this long before the guest arrives. Orders already in keep their time.</p></div>
+  paint('wait', `<div class="wait"><div><h2>Pancake wait</h2><p>Orders with pancakes start this long before the guest arrives, everything else ${esc(st.otherWait)} minutes before. Orders already in keep their time.</p></div>
     <div class="stepper"><button class="btn quiet" data-k="w-" data-do="wait" data-id="-5" aria-label="5 minutes less"${st.pancakeWait <= 10 ? ' aria-disabled="true"' : ''}>&minus;</button>
     <output><b>${esc(st.pancakeWait)}</b> min</output>
     <button class="btn quiet" data-k="w+" data-do="wait" data-id="5" aria-label="5 minutes more"${st.pancakeWait >= 60 ? ' aria-disabled="true"' : ''}>+</button></div></div>`);
@@ -210,9 +212,10 @@ function loadSample() {
   const picks = slots.slice(from, from + 6);
   const behind = i - from; // how many of these should have started already
   const extra = [[2, 1, ''], [4, 2, 'One without butter, please'], [2, 1, ''], [3, 2, 'Bringing a pram'], [2, 1, ''], [5, 3, 'Birthday, one candle']];
+  const also = [[['white', 'Hot']], [['mushroom-toast']], [['iced-matcha']], [['big-breakfast'], ['black', 'Iced']], [], [['lemon-drizzle']]];
   const orders = picks.map((time, n) => {
     const back = day === now.date ? behind - n : 0; // 1 = latest one due, left unstarted so the queue shows a late order
-    return { ref: `SAMPLE-${n + 1}`, name: `Sample guest ${n + 1}`, phone: '', date: day, time, pax: extra[n][0], qty: extra[n][1], note: extra[n][2], start: S23.startAt(time, wait), status: back <= 1 ? 'new' : back === 2 ? 'cooking' : back === 3 ? 'ready' : 'served', created: new Date().toISOString(), sample: true };
+    return { ref: `SAMPLE-${n + 1}`, name: `Sample guest ${n + 1}`, phone: '', date: day, time, pax: extra[n][0], items: [{ id: 'blueberry-pancakes', opt: '', qty: extra[n][1] }, ...also[n].map(([id, opt = '']) => ({ id, opt, qty: 1 }))], note: extra[n][2], start: S23.startAt(time, wait), status: back <= 1 ? 'new' : back === 2 ? 'cooking' : back === 3 ? 'ready' : 'served', created: new Date().toISOString(), sample: true };
   });
   viewDay = day === now.date ? null : day;
   save((s) => ({ orders: [...s.orders.filter((o) => !o.sample), ...orders] }),
@@ -373,7 +376,7 @@ function noticeArrivals(st) {
   seen = new Set([...(seen || []), ...all.map((x) => x.ref)]);
   if (!arrivals.length) return;
   const x = arrivals.at(-1), more = arrivals.length > 1 ? ` ${arrivals.length} new since you last looked.` : '';
-  paint('arrival', `<div class="arrival"><p><b>New order from ${esc(x.name)}.</b> ${count(Number(x.qty) || 1, 'plate')}, ${dayName(x.date)}. Start the griddle at ${esc(clock(x.start))}.${more}</p>
+  paint('arrival', `<div class="arrival"><p><b>New order from ${esc(x.name)}.</b> ${lineList(x).join(', ')}. ${dayName(x.date)}, start cooking at ${esc(clock(x.start))}.${more}</p>
     <button class="btn" data-do="show-new" data-id="${esc(x.date)}">Show</button><button class="btn" data-do="hide-new">Close</button></div>`);
 }
 function clearArrivals() { arrivals = []; paint('arrival', ''); }

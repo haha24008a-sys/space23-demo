@@ -21,6 +21,15 @@ assert.equal(S23.phone('6123 4567'), null);
 const o = S23.addOrder({ name: 'A', phone: '91234567', date: '2027-01-05', time: '11:30', pax: 2, qty: 1 });
 assert.equal(o.start, '11:00');
 assert.equal(S23.get().orders.length, 1);
+// other food needs less time than pancakes, and one pancake in the bag sets the wait
+assert.equal(S23.addOrder({ name: 'B', date: '2027-01-05', time: '11:30', pax: 1, items: [{ id: 'black', opt: 'Iced', qty: 2 }] }).start, '11:15');
+assert.equal(S23.waitFor([{ id: 'black', opt: 'Iced', qty: 1 }, { id: 'blueberry-pancakes', opt: '', qty: 1 }]), 30);
+assert.equal(S23.slots('2027-01-05', at('2027-01-05T12:07'), undefined, 15)[0], '12:30');
+assert.equal(S23.lineName({ id: 'black', opt: 'Iced' }), 'Black coffee, iced');
+assert.equal(S23.linePrice({ id: 'black', opt: 'Iced' }), 6);
+assert.equal(S23.linePrice({ id: 'croissant', opt: '' }), null);
+assert.equal(S23.lineName({ id: 'gone' }), 'Removed dish');
+assert.deepEqual(S23.lines(o), [{ id: 'blueberry-pancakes', opt: '', qty: 1 }]); // order from before the bag
 S23.set({ soldOut: ['brownie'] });
 assert.deepEqual(S23.get().soldOut, ['brownie']);
 mem['s23-state'] = JSON.stringify({ ...JSON.parse(mem['s23-state']), soldOutDay: '2026-01-01' });

@@ -177,3 +177,5 @@ input:not([type=checkbox]), select, textarea { width: 100%; min-height: 48px; pa
   #toast { bottom: 24px; left: 248px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .btn:active { transform: none !important; } }
+
+.items { margin: 6px 0; font-weight: 700; font-size: 1.0625rem; }

@@ -15,29 +15,39 @@
 <meta property="og:locale" content="en_SG">
 <meta name="theme-color" content="#251f45">
 <link rel="icon" href="assets/favicon.png">
-<link rel="preload" as="image" href="assets/food/planet.webp">
+<link rel="preload" as="image" href="assets/mascot.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400..900&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
   <a class="bar-logo" href="#top"><img src="assets/logo.png" alt="Space 23, back to top" width="56" height="56"></a>
+  <button class="burger bag-btn" id="bag-btn" type="button" popovertarget="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 10V7a3.5 3.5 0 0 1 7 0v3"/></svg><b id="bag-count" hidden></b></button>
   <button class="burger" id="burger" type="button" popovertarget="jump" aria-label="Open the page menu"><span></span><span></span><span></span></button>
 </header>
 <nav id="jump" class="drop" popover aria-label="Page menu">
   <p class="drop-status"><i class="moonlet" aria-hidden="true"></i><span data-status></span></p>
   <ul>
-    <li><a href="#pancakes" class="t-butter">Pancakes ahead</a></li>
+    <li><a href="#pancakes" class="t-butter">Order ahead</a></li>
     <li><a href="#menu" class="t-tomato">Menu</a><p class="drop-cats" id="drop-cats"></p></li>
     <li><a href="#space" class="t-cloud">The space</a></li>
     <li><a href="#events" class="t-lilac">What's on</a></li>
     <li><a href="#visit" class="t-berry">Visit</a></li>
   </ul>
 </nav>
+
+<div id="bag" class="drop bag" popover role="dialog" aria-label="Your order">
+  <h2>Your order</h2>
+  <div data-lines></div>
+  <a class="btn" href="#your-order" id="bag-go">Choose a time</a>
+</div>
+<p class="sr" id="said" role="status"></p>
+
+<dialog id="dish" class="dish-card" aria-labelledby="dish-name"></dialog>
 
 <main id="main">
   <section class="hero" id="top" aria-labelledby="hero-title">
@@ -46,17 +56,16 @@
       <h1 class="mark" id="hero-title"><span class="m1">Space</span> <span class="m2">23</span></h1>
       <div class="system">
         <div class="rings" aria-hidden="true"><i></i><i></i></div>
-        <div class="sun"><img src="assets/food/planet.webp" width="900" height="900" fetchpriority="high" alt="A thick blueberry pancake dusted with sugar, round like a planet"></div>
+        <div class="sun"><i></i><i></i><i></i></div>
         <div class="sats" id="sats" aria-hidden="true"></div>
+        <img class="mascot" src="assets/mascot.webp" width="900" height="900" fetchpriority="high" alt="The Space 23 astronaut lying on a cloud with a coffee, in front of the moon">
       </div>
-      <img class="mascot" src="assets/mascot.webp" width="230" height="220" alt="The Space 23 astronaut lying on a cloud with a coffee">
       <div class="hero-text">
         <p class="hero-line">Brunch, bakes and coffee at 393 Jalan Besar.</p>
         <p class="status"><i class="moonlet" aria-hidden="true"></i><span id="status" data-status></span></p>
-        <p class="hero-links"><a class="btn" href="#pancakes">Order pancakes ahead</a><a class="link" href="#menu">See the menu</a></p>
+        <p class="hero-links"><a class="btn" href="#pancakes">Order ahead</a><a class="link" href="#menu">See the menu</a></p>
         <p class="demo" data-demo>Concept demo, not the cafe's official website.</p>
       </div>
-      <div class="flood" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -64,11 +73,16 @@
     <div class="ahead-intro">
       <h2 id="ahead-title">Skip the pancake wait</h2>
       <p class="lead">Our blueberry pancakes are cooked to order and take about <span id="wait">30</span> minutes. Tell us when you'll arrive and we'll start before you get here.</p>
-      <p>This orders the pancakes. It doesn't reserve a table, and seats are first come, first served. You pay at the cafe.</p>
+      <p>Add anything else from the menu too. This orders the food. It doesn't reserve a table, and seats are first come, first served. You pay at the cafe.</p>
     </div>
 
     <form id="order" class="form" novalidate>
       <p class="demo" data-demo><b>This is a demo.</b> Orders made here don't reach the cafe.</p>
+      <div class="your-order" id="your-order" tabindex="-1">
+        <h3>Your order</h3>
+        <div data-lines></div>
+        <p class="err" id="bag-err"></p>
+      </div>
       <fieldset aria-describedby="day-msg">
         <legend>Which day?</legend>
         <div class="days" id="days"></div>
@@ -84,13 +98,12 @@
         <p class="live" id="live" aria-live="polite"></p>
       </div>
       <div class="fields">
-        <div class="field"><label for="qty">Plates of pancakes</label><select id="qty" name="qty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
-        <div class="field"><label for="pax">People coming</label><select id="pax" name="pax"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        <div class="field wide"><label for="pax">People coming</label><select id="pax" name="pax"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
         <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="60" aria-describedby="name-err"><p class="err" id="name-err"></p></div>
         <div class="field"><label for="phone">Singapore mobile</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="9123 4567" aria-describedby="phone-err"><p class="err" id="phone-err"></p></div>
         <div class="field wide"><label for="note">Note for the kitchen (optional)</label><textarea id="note" name="note" rows="2" maxlength="300" aria-describedby="note-hint"></textarea><p class="hint" id="note-hint">Allergies: please tell our staff in person as well. Don't rely on this note.</p></div>
       </div>
-      <button class="btn" type="submit">Order the pancakes</button>
+      <button class="btn" type="submit">Place order</button>
       <p class="err" id="order-err" role="alert"></p>
     </form>
     <div id="done" class="done" tabindex="-1" hidden></div>
@@ -151,8 +164,8 @@
   <p><a href="dashboard.html">Owner dashboard</a></p>
 </footer>
 
-<script src="data.js?v=3"></script>
-<script src="store.js?v=3"></script>
-<script src="main.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="store.js?v=4"></script>
+<script src="main.js?v=4"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ const day3 = (date) => DAYS[S23.weekday(date)].slice(0, 3);
 const dayMonth = (date) => new Intl.DateTimeFormat('en-SG', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z'));
 const pretty = (date) => `${day3(date)} ${dayMonth(date)}`;
 const span = (h) => (h ? `${S23.label(h[0])} to ${S23.label(h[1])}` : 'Closed');
-const PANCAKE = MENU.find((m) => m.pancake);
+const dish = (id) => MENU.find((m) => m.id === id);
 const waLink = (text) => `https://wa.me/${encodeURIComponent(CONFIG.whatsapp)}?text=${encodeURIComponent(text)}`;
 const guest = {
   get() { try { return JSON.parse(localStorage.getItem('s23-guest')) || {}; } catch { return {}; } },
@@ -43,12 +43,12 @@ const pic = (m, sm) => (m.img ? `<img src="assets/${sm ? 'sm' : 'food'}/${m.img}
 track.innerHTML = worlds.map((w, wi) => `<article class="world w-${w.id}" id="w-${w.id}" data-w="${wi}" aria-labelledby="wh-${w.id}">
   <h2 id="wh-${w.id}">${esc(w.name)}</h2><p class="mood">${esc(w.mood)}</p>
   <div class="orbit" style="--n:${w.items.length}">
-    <div class="planet"></div>
+    <button type="button" class="planet" data-open aria-hidden="true" tabindex="-1"></button>
     ${w.items.map((m, i) => `<button type="button" class="sat" style="--i:${i}" data-pick="${i}" data-item="${m.id}" tabindex="-1" aria-hidden="true">${pic(m, true)}</button>`).join('')}
   </div>
-  <ul class="dishes">${w.items.map((m, i) => `<li data-item="${m.id}"><button type="button" class="dish" data-pick="${i}">
+  <ul class="dishes">${w.items.map((m, i) => `<li data-item="${m.id}"><button type="button" class="dish" data-pick="${i}" aria-haspopup="dialog">
     <span class="dn">${esc(m.name)} <em class="sold" hidden>Sold out today</em></span><span class="dp">${esc(S23.price(m))}</span></button>
-    <div class="more"><p>${esc(m.desc)}${m.pancake ? ' <a href="#pancakes">Order ahead</a>' : ''}</p></div></li>`).join('')}</ul>
+    <button type="button" class="plus" data-add="${m.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b hidden></b></button></li>`).join('')}</ul>
   ${wi === worlds.length - 1 || wi === 0 ? '<p class="fine">Prices come from public reviews and are to be confirmed by Space 23. We are not halal-certified.</p>' : ''}
 </article>`).join('');
 $('rail').innerHTML = $('drop-cats').innerHTML = worlds.map((w, i) => `<a href="#w-${w.id}" data-go="${i}" class="r-${w.id}">${esc(w.name)}</a>`).join('');
@@ -61,7 +61,7 @@ function choose(wi, i) {
   el.querySelector('.orbit').style.setProperty('--turn', w.turn);
   const planet = el.querySelector('.planet');
   planet.innerHTML = pic(w.items[i]); planet.dataset.item = w.items[i].id;
-  el.querySelectorAll('.dish').forEach((b, k) => { b.setAttribute('aria-pressed', k === i); b.parentElement.classList.toggle('on', k === i); b.nextElementSibling.inert = k !== i; });
+  el.querySelectorAll('.dish').forEach((b, k) => b.parentElement.classList.toggle('on', k === i));
   el.querySelectorAll('.sat').forEach((b, k) => b.classList.toggle('on', k === i));
   markSold(S23.get());
 }
@@ -72,7 +72,19 @@ function markSold(st) {
     const tag = el.querySelector('.sold'); if (tag) tag.hidden = !out;
   });
 }
-track.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) choose(+b.closest('.world').dataset.w, +b.dataset.pick); });
+track.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pick], [data-open], [data-add]');
+  if (!b) return;
+  const wi = +b.closest('.world').dataset.w, w = worlds[wi];
+  if (b.dataset.add) { const m = dish(b.dataset.add); m.opts ? openDish(m) : addToBag(m.id); return; }
+  if (b.dataset.pick && +b.dataset.pick !== w.sel) choose(wi, +b.dataset.pick);
+  openDish(w.items[w.sel]);
+});
+// With a mouse, pointing at a dish puts it on the big plate.
+track.addEventListener('pointerover', (e) => {
+  const b = e.pointerType === 'mouse' && e.target.closest('.dish');
+  if (b) { const wi = +b.closest('.world').dataset.w; if (worlds[wi].sel !== +b.dataset.pick) choose(wi, +b.dataset.pick); }
+});
 
 const last = worlds.length - 1;
 let world = -1;
@@ -104,15 +116,111 @@ function markWorld(i) {
   $('rail').querySelectorAll('a').forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
 }
 
-/* Pancakes ahead */
+/* The bag: lines of { id, opt, qty }, kept between visits */
+const MOST = 12;
+let bag = [];
+try { bag = (JSON.parse(localStorage.getItem('s23-bag')) || []).filter((l) => dish(l.id) && l.qty > 0); } catch { /* blocked or corrupt storage: start empty */ }
+const bagCount = () => bag.reduce((n, l) => n + l.qty, 0);
+function saveBag() {
+  bag = bag.filter((l) => l.qty > 0);
+  try { localStorage.setItem('s23-bag', JSON.stringify(bag)); } catch { /* storage blocked: the bag lasts until the page closes */ }
+  // The order list sits above the menu, so its new height must not push the menu around.
+  const was = flight.getBoundingClientRect().top;
+  renderBag(S23.get()); renderOrder(S23.get());
+  if (was < innerHeight / 2) scrollBy({ top: flight.getBoundingClientRect().top - was, behavior: 'instant' });
+}
+function addToBag(id, opt = '', qty = 1) {
+  const line = bag.find((l) => l.id === id && l.opt === opt);
+  if (line) line.qty = Math.min(MOST, line.qty + qty); else bag.push({ id, opt, qty });
+  $('bag-err').textContent = '';
+  saveBag();
+  $('said').textContent = `${S23.lineName({ id, opt })} added. ${bagCount()} in your order.`;
+  $('bag-btn').classList.remove('bump'); void $('bag-btn').offsetWidth; $('bag-btn').classList.add('bump');
+}
+// "$42", "from $42", and a note when something has no public price
+function total(lines) {
+  let sum = 0, from = false, ask = false;
+  lines.forEach((l) => { const p = S23.linePrice(l); if (p == null) ask = true; else sum += p * l.qty; if (dish(l.id).from) from = true; });
+  return { text: sum ? (from ? 'from ' : '') + S23.money(sum) : '', ask };
+}
+function renderBag(st) {
+  const n = bagCount(), sum = total(bag);
+  $('bag-count').hidden = !n; $('bag-count').textContent = n;
+  $('bag-btn').setAttribute('aria-label', n ? `Your order, ${n} ${n === 1 ? 'item' : 'items'}` : 'Your order, empty');
+  $('bag-go').hidden = !n;
+  document.querySelectorAll('[data-add]').forEach((b) => {
+    const q = bag.filter((l) => l.id === b.dataset.add).reduce((x, l) => x + l.qty, 0), tag = b.querySelector('b'), m = dish(b.dataset.add);
+    tag.hidden = !q; tag.textContent = q;
+    b.setAttribute('aria-label', `Add ${m.name}${q ? `, ${q} in your order` : ''}`);
+  });
+  document.querySelectorAll('[data-lines]').forEach((el, k) => paint(el, !n
+    ? `<p class="none">Nothing here yet. Tap a plus on the menu, or start with the pancakes.</p><p><button type="button" class="link" data-start>Add blueberry pancakes, ${S23.price(dish('blueberry-pancakes'))}</button></p>`
+    : `<ul class="lines">${bag.map((l, i) => {
+      const p = S23.linePrice(l), m = dish(l.id), name = esc(S23.lineName(l));
+      return `<li>${m.img ? `<img src="assets/sm/${m.img}.webp" alt="" width="56" height="56">` : '<i></i>'}<p><b>${name}</b><span>${p == null ? 'Price in store' : (m.from ? 'from ' : '') + S23.money(p * l.qty)}${st.soldOut.includes(l.id) ? ', sold out today' : ''}</span></p>
+      <span class="step"><button type="button" id="s${k}-${i}-less" data-line="${i}" data-by="-1" aria-label="${l.qty === 1 ? 'Remove' : 'One less'} ${name}">&minus;</button><output>${l.qty}</output><button type="button" id="s${k}-${i}-more" data-line="${i}" data-by="1" aria-label="One more ${name}"${l.qty >= MOST ? ' disabled' : ''}>+</button></span></li>`;
+    }).join('')}</ul>${sum.text ? `<p class="total"><span>Total</span><b>${sum.text}</b></p>` : ''}${sum.ask ? '<p class="hint">Some prices are only shown in store. You pay there.</p>' : ''}${k ? '<p><a class="link" href="#menu">Add more from the menu</a></p>' : ''}`));
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-line], [data-start]');
+  if (!b) return;
+  if ('start' in b.dataset) return addToBag('blueberry-pancakes');
+  const l = bag[+b.dataset.line]; l.qty = Math.min(MOST, l.qty + +b.dataset.by);
+  $('said').textContent = l.qty ? `${S23.lineName(l)}, ${l.qty}` : `${S23.lineName(l)} removed`;
+  saveBag();
+});
+
+/* Everything about one dish */
+const card = $('dish');
+let shown = null;
+function openDish(m) {
+  shown = { m, qty: 1, opt: m.opts ? m.opts[0][0] : '', pic: 0 };
+  card.className = `dish-card w-${m.cat}`;
+  const pics = m.img ? [m.img, ...(m.more || [])] : [];
+  card.innerHTML = `<button type="button" class="card-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <div class="card-pics">${pics.length ? `<img id="card-pic" src="assets/food/${pics[0]}.webp" alt="${esc(m.name)}">` : `<p class="card-nopic">${esc(m.name)}<small>Photo to come</small></p>`}
+      ${pics.length > 1 ? `<div class="card-thumbs">${pics.map((p, i) => `<button type="button" data-pic="${p}" aria-label="Photo ${i + 1} of ${pics.length}" aria-pressed="${!i}"><img src="assets/sm/${p}.webp" alt=""></button>`).join('')}</div>` : ''}</div>
+    <div class="card-text">
+      <h2 id="dish-name">${esc(m.name)}</h2>
+      <p class="card-price"><b id="card-price"></b>${S23.get().soldOut.includes(m.id) ? ' <em class="sold">Sold out today</em>' : ''}</p>
+      <p class="card-desc">${esc(m.desc)}</p>
+      ${m.parts ? `<h3>What's in it</h3><ul class="parts">${m.parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+      <p class="card-small">This isn't a full allergen list. If you have an allergy, ask our staff before you order.</p>
+      ${m.pancake ? `<p><b>Cooked to order, about ${S23.get().pancakeWait} minutes.</b> Order ahead and they start before you arrive.</p>` : ''}
+      ${m.opts ? `<fieldset class="card-opts"><legend>Which one?</legend>${m.opts.map(([o, p], i) => `<label class="pick"><input type="radio" name="opt" value="${esc(o)}"${i ? '' : ' checked'}><span>${esc(o)}, ${S23.money(p)}</span></label>`).join('')}</fieldset>` : ''}
+      <p class="card-small">${m.asOf ? `Price last seen publicly: ${esc(m.asOf)}. To be confirmed by Space 23.` : 'No public price yet. Ask in store.'}</p>
+      <div class="card-buy"><span class="step"><button type="button" data-qty="-1" aria-label="One less">&minus;</button><output id="card-qty">1</output><button type="button" data-qty="1" aria-label="One more">+</button></span>
+      <button type="button" class="btn" data-buy></button></div>
+    </div>`;
+  priceCard();
+  card.showModal(); card.scrollTop = 0;
+}
+function priceCard() {
+  const { m, qty, opt } = shown, p = S23.linePrice({ id: m.id, opt });
+  $('card-price').textContent = m.opts ? S23.money(p) : S23.price(m);
+  $('card-qty').textContent = qty;
+  card.querySelector('[data-buy]').textContent = p == null ? 'Add to order' : `Add to order, ${S23.money(p * qty)}`;
+}
+card.addEventListener('click', (e) => {
+  if (e.target === card) return card.close(); // the backdrop
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('close' in b.dataset) card.close();
+  else if (b.dataset.qty) { shown.qty = Math.max(1, Math.min(MOST, shown.qty + +b.dataset.qty)); priceCard(); }
+  else if (b.dataset.pic) { $('card-pic').src = `assets/food/${b.dataset.pic}.webp`; card.querySelectorAll('[data-pic]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }
+  else if ('buy' in b.dataset) { addToBag(shown.m.id, shown.opt, shown.qty); card.close(); }
+});
+card.addEventListener('change', (e) => { if (e.target.name === 'opt') { shown.opt = e.target.value; priceCard(); } });
+
+/* Ordering ahead */
 const form = $('order');
 const pick = { date: null, time: null };
 let placed = null;
 form.elements.name.value = guest.get().name || '';
 form.elements.phone.value = guest.get().phone || '';
 
-const soldOn = (date, st) => date === S23.sgt().date && st.soldOut.includes(PANCAKE.id); // sold out is a today thing
-const slotsOn = (date, st) => (soldOn(date, st) ? [] : S23.slots(date, new Date(), st));
+const soldLine = (date, st) => (date === S23.sgt().date ? bag.find((l) => st.soldOut.includes(l.id)) : null); // sold out is a today thing
+const slotsOn = (date, st) => (soldLine(date, st) ? [] : S23.slots(date, new Date(), st, S23.waitFor(bag, st)));
 
 // The clock face: the slice is the cooking, its end is when you eat.
 $('ticks').innerHTML = Array.from({ length: 12 }, (_, i) => `<line x1="100" y1="14" x2="100" y2="22" transform="rotate(${i * 30} 100 100)"/>`).join('');
@@ -139,10 +247,11 @@ function renderOrder(st) {
   week.forEach((d) => { $('d-' + d).checked = d === pick.date; });
 
   const offer = next ? ` <button type="button" data-day="${next}">Order for ${pretty(next)}</button>` : ' Please check back soon.';
-  const todayGone = soldOn(today, st) ? 'Pancakes are sold out today.' : S23.hoursOn(today, st) ? 'No pancake times left today.' : '';
+  const gone = soldLine(today, st);
+  const todayGone = gone ? `${esc(dish(gone.id).name)}: sold out today.` : S23.hoursOn(today, st) ? 'No times left today.' : '';
   let msg = '';
-  if (!pick.date) msg = 'No pancake times in the next 7 days. Please check back soon.';
-  else if (!times.length) msg = (pick.date === today ? todayGone : `No pancake times on ${pretty(pick.date)}.`) + offer;
+  if (!pick.date) msg = 'No times in the next 7 days. Please check back soon.';
+  else if (!times.length) msg = (pick.date === today ? todayGone : `No times on ${pretty(pick.date)}.`) + offer;
   else if (pick.date !== today && todayGone && !slotsOn(today, st).length) msg = `${todayGone} You're ordering for ${pretty(pick.date)}.`;
   paint($('day-msg'), msg);
 
@@ -153,22 +262,24 @@ function renderOrder(st) {
 
   $('live').hidden = !times.length;
   $('live').className = pick.time ? 'live' : 'live idle';
-  const say = pick.time ? `The kitchen starts at ${S23.label(S23.startAt(pick.time, st.pancakeWait))}, you eat at ${S23.label(pick.time)}.` : "Pick a time and we'll work out when to start cooking.";
+  const wait = S23.waitFor(bag, st);
+  const say = pick.time ? `The kitchen starts at ${S23.label(S23.startAt(pick.time, wait))}, you eat at ${S23.label(pick.time)}.` : "Pick a time and we'll work out when to start cooking.";
   if ($('live').textContent !== say) $('live').textContent = say;
-  drawClock(pick.time, st.pancakeWait);
+  drawClock(pick.time, wait);
   form.querySelector('[type=submit]').disabled = !times.length;
 }
 
-const STATES = { new: 'Order placed', cooking: 'On the griddle now', ready: 'Ready for you', served: 'Served', cancelled: 'Cancelled by the cafe' };
+const STATES = { new: 'Order placed', cooking: 'Cooking now', ready: 'Ready for you', served: 'Served', cancelled: 'Cancelled by the cafe' };
 function renderDone(st) {
   form.hidden = !!placed; $('done').hidden = !placed;
   if (!placed) return;
   const o = st.orders.find((x) => x.ref === placed.ref) || placed;
-  const plates = `${o.qty} ${o.qty === 1 ? 'plate' : 'plates'} of blueberry pancakes`;
-  const text = `Hi Space 23, I'd like to order pancakes ahead.\nRef: ${o.ref}\n${plates}\nArriving: ${pretty(o.date)}, ${S23.label(o.time)}\nPeople: ${o.pax}\nName: ${o.name}\nMobile: ${o.phone}${o.note ? `\nNote: ${o.note}` : ''}`;
+  const lines = S23.lines(o).map((l) => `${l.qty} x ${S23.lineName(l)}`), sum = total(S23.lines(o));
+  const text = `Hi Space 23, I'd like to order ahead.\nRef: ${o.ref}\n${lines.join('\n')}\nArriving: ${pretty(o.date)}, ${S23.label(o.time)}\nPeople: ${o.pax}\nName: ${o.name}\nMobile: ${o.phone}${o.note ? `\nNote: ${o.note}` : ''}`;
   paint($('done'), `<p class="state" role="status">${esc(STATES[o.status] || STATES.new)}</p>
     <h3>See you ${esc(pretty(o.date))} at ${S23.label(o.time)}, ${esc(o.name)}</h3>
-    <p class="lead">${plates}. The kitchen starts at ${S23.label(o.start)}, you eat at ${S23.label(o.time)}.</p>
+    <ul class="placed">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${sum.text ? `<p>Total ${sum.text}${sum.ask ? ", plus items priced in store" : ""}</p>` : ""}
+    <p class="lead">The kitchen starts at ${S23.label(o.start)}, you eat at ${S23.label(o.time)}.</p>
     <p>Your order number is <b>${esc(o.ref)}</b>. Pay at the cafe. This doesn't reserve a table.</p>
     ${CONFIG.whatsapp ? '<p>Send the details on WhatsApp so the cafe gets them.</p>' : '<p>This is a demo, so nothing was sent to the cafe. The order shows in the owner dashboard on this device.</p>'}
     <p class="acts">${CONFIG.whatsapp ? `<a class="btn" href="${esc(waLink(text))}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}<button class="link" type="button" id="again">Order another</button></p>`);
@@ -189,16 +300,18 @@ form.addEventListener('submit', (e) => {
   renderOrder(S23.get()); // the clock or the cafe may have moved on since the page was drawn
   const f = form.elements, person = checkPerson(f.name, f.phone);
   $('order-err').textContent = '';
+  if (!bag.length) { $('bag-err').textContent = 'Add something to your order first.'; $('your-order').scrollIntoView({ block: 'center' }); $('your-order').focus({ preventScroll: true }); return; }
   if (!pick.time) {
     $('time-err').textContent ||= 'Pick an arrival time.';
     $('times').querySelector('input')?.focus();
     return;
   }
   if (!person) return;
-  const o = { name: f.name.value.trim(), phone: S23.phone(f.phone.value), date: pick.date, time: pick.time, pax: +f.pax.value, qty: +f.qty.value, note: f.note.value.trim() };
+  const o = { name: f.name.value.trim(), phone: S23.phone(f.phone.value), date: pick.date, time: pick.time, pax: +f.pax.value, items: bag.map((l) => ({ ...l })), note: f.note.value.trim() };
   placed = S23.addOrder(o);
   if (!placed) { $('order-err').textContent = "This browser wouldn't save the order, so it hasn't gone through. Turn off private browsing and try again."; return; }
   guest.set({ name: o.name, phone: o.phone });
+  bag = []; saveBag();
   renderDone(S23.get());
   $('done').focus({ preventScroll: true });
   $('done').scrollIntoView({ block: 'center' });
@@ -258,7 +371,7 @@ function render(st) {
   const s = S23.status(new Date(), st);
   document.querySelectorAll('[data-status]').forEach((el) => { if (el.textContent !== s.text) el.textContent = s.text; });
   document.body.classList.toggle('open-now', s.open);
-  markSold(st); renderOrder(st); renderDone(st); renderEvents(st); renderHours(st);
+  markSold(st); renderBag(st); renderOrder(st); renderDone(st); renderEvents(st); renderHours(st);
 }
 $('sats').innerHTML = ['lemon-drizzle', 'iced-matcha', 'croissant', 'salmon-soba', 'brownie'].map((n, i) => `<i style="--i:${i}"><img src="assets/sm/${n}.webp" alt=""></i>`).join('');
 worlds.forEach((w, i) => choose(i, 0));
@@ -266,7 +379,7 @@ S23.subscribe(render);
 setInterval(() => render(S23.get()), 60e3);
 
 /* Page menu */
-$('jump').addEventListener('click', (e) => { if (e.target.closest('a')) $('jump').hidePopover(); });
+['jump', 'bag'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target.closest('a')) $(id).hidePopover(); }));
 $('jump').addEventListener('toggle', (e) => { $('burger').classList.toggle('x', e.newState === 'open'); $('burger').setAttribute('aria-label', e.newState === 'open' ? 'Close the page menu' : 'Open the page menu'); });
 
 /* Scroll: the hero flies into the pancake, the menu goes sideways, the hatch opens */
@@ -274,6 +387,18 @@ const clamp = (n) => Math.max(0, Math.min(1, n));
 const ease = (n) => n * n * (3 - 2 * n);
 const through = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
 const hero = $('top'), drift = $('drift'), door = $('space'), eventsList = $('events-list');
+// The page has one background colour. It melts into the next section's as that section comes up.
+const melts = [[flight, '#b23a22'], [drift, '#efe0c8'], [door, '#bcd0da'], [$('events'), '#c9b6dc'], [$('visit'), '#251f45']];
+let pageColour = '';
+function melt(at) {
+  let colour = '#f2c66a';
+  melts.forEach(([el, next], i) => {
+    if (i === 1 && at > 2) colour = '#2b1812'; // by now the menu has moved on to Drinks
+    const t = clamp((0.72 - el.getBoundingClientRect().top / innerHeight) / 0.62);
+    if (t > 0) colour = t === 1 ? next : `color-mix(in oklab, ${next} ${(t * 100).toFixed(1)}%, ${colour})`;
+  });
+  if (colour !== pageColour) { pageColour = colour; document.body.style.backgroundColor = colour; track.lastElementChild.style.setProperty('--edge', colour); }
+}
 let queued = false;
 function frame() {
   queued = false;
@@ -282,6 +407,8 @@ function frame() {
   door.style.setProperty('--p', ease(clamp(through(door) * 1.25)).toFixed(4));
   const at = through(flight) * last, i = Math.min(last - 1, Math.floor(at));
   const x = i + ease(clamp((at - i - 0.25) / 0.5)); // rest on each world, then fly to the next
+  melt(at);
+  track.style.setProperty('--peek', ease(clamp(1 - flight.getBoundingClientRect().top / (innerHeight * 0.12))).toFixed(3));
   track.style.transform = `translate3d(${-x * 100}%,0,0)`;
   markWorld(Math.round(x));
   const r = eventsList.getBoundingClientRect();
@@ -289,6 +416,6 @@ function frame() {
   document.body.classList.toggle('past-hero', scrollY > innerHeight * 0.5);
 }
 if (calm) { document.documentElement.classList.add('calm'); track.addEventListener('scroll', () => markWorld(Math.round(track.scrollLeft / track.clientWidth)), { passive: true }); markWorld(0); }
-else { const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame(); }
+else { document.documentElement.classList.add('melts'); const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame(); }
 const start = worlds.findIndex((w) => location.hash === '#w-' + w.id);
 if (start >= 0) goWorld(start, false);

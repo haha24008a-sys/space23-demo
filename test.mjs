@@ -21,6 +21,10 @@ assert.equal(S23.phone('6123 4567'), null);
 const o = S23.addOrder({ name: 'A', phone: '91234567', date: '2027-01-05', time: '11:30', pax: 2, qty: 1 });
 assert.equal(o.start, '11:00');
 assert.equal(S23.get().orders.length, 1);
+// the number shown while paying is the number the order gets, and how it was paid is kept
+const paid = S23.addOrder({ name: 'P', phone: '91234567', date: '2027-01-05', time: '11:30', pax: 1, qty: 1, ref: 'S23-TEST', pay: 'paynow' });
+assert.deepEqual([paid.ref, S23.get().orders.at(-1).pay], ['S23-TEST', 'paynow']);
+assert.match(o.ref, /^S23-.{4}$/);
 // other food needs less time than pancakes, and one pancake in the bag sets the wait
 assert.equal(S23.addOrder({ name: 'B', date: '2027-01-05', time: '11:30', pax: 1, items: [{ id: 'black', opt: 'Iced', qty: 2 }] }).start, '11:15');
 assert.equal(S23.waitFor([{ id: 'black', opt: 'Iced', qty: 1 }, { id: 'blueberry-pancakes', opt: '', qty: 1 }]), 30);

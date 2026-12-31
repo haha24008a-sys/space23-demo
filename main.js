@@ -138,7 +138,7 @@ function addToBag(id, opt = '', qty = 1) {
 function total(lines) {
   let sum = 0, from = false, ask = false;
   lines.forEach((l) => { const p = S23.linePrice(l); if (p == null) ask = true; else sum += p * l.qty; if (dish(l.id).from) from = true; });
-  return { text: sum ? (from ? 'from ' : '') + S23.money(sum) : '', ask };
+  return { text: sum ? (from ? 'from ' : '') + S23.money(sum) : '', ask, exact: sum > 0 && !from && !ask };
 }
 function renderBag(st) {
   const n = bagCount(), sum = total(bag);
@@ -155,7 +155,7 @@ function renderBag(st) {
       const p = S23.linePrice(l), m = dish(l.id), name = esc(S23.lineName(l));
       return `<li>${m.img ? `<img src="assets/sm/${m.img}.webp" alt="" width="56" height="56">` : '<i></i>'}<p><b>${name}</b><span>${p == null ? 'Price in store' : (m.from ? 'from ' : '') + S23.money(p * l.qty)}${st.soldOut.includes(l.id) ? ', sold out today' : ''}</span></p>
       <span class="step"><button type="button" id="s-${i}-less" data-line="${i}" data-by="-1" aria-label="${l.qty === 1 ? 'Remove' : 'One less'} ${name}">&minus;</button><output>${l.qty}</output><button type="button" id="s-${i}-more" data-line="${i}" data-by="1" aria-label="One more ${name}"${l.qty >= MOST ? ' disabled' : ''}>+</button></span></li>`;
-    }).join('')}</ul>${sum.text ? `<p class="total"><span>Total</span><b>${sum.text}</b></p>` : ''}${sum.ask ? '<p class="hint">Some prices are only shown in store. You pay there.</p>' : ''}<p><button type="button" class="link" data-shut="menu">Add something else</button></p>`);
+    }).join('')}</ul>${sum.text ? `<p class="total"><span>Total</span><b>${sum.text}</b></p>` : ''}${sum.ask ? '<p class="hint">Some prices are only shown in store, so you pay for this order at the cafe.</p>' : ''}<p><button type="button" class="link" data-shut="menu">Add something else</button></p>`);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-line]');
@@ -258,17 +258,37 @@ function renderOrder(st) {
     : `We'll start at ${start}, so it's ready at ${S23.label(pick.time)}.`;
   if ($('live').textContent !== say) $('live').textContent = say;
   if (pick.time) $('recap').textContent = `${bagCount()} ${bagCount() === 1 ? 'item' : 'items'}, ${pretty(pick.date)} at ${S23.label(pick.time)}`;
+  drawPay();
   drawFoot(times);
 }
 
-/* Three steps: food, time, you */
+/* Four steps: food, time, you, pay */
 const checkout = $('checkout');
-let step = 1;
+let step = 1, stepAt = 0;
+let payWay = '', payRef = S23.newRef(), payTimer = 0;
+const CARD = 'Visa ending 4242'; // the sample card drawn in index.html
+function drawPay() {
+  const { text, ask, exact } = total(bag);
+  if (bag.length && !exact) payWay = 'cafe'; // nobody can pay an exact amount for a "from" or unknown price
+  $('pay-why').hidden = exact;
+  $('pay-sum').textContent = `${bagCount()} ${bagCount() === 1 ? 'item' : 'items'}, ${text || 'price in store'}${text && ask ? ', plus items priced in store' : ''}`;
+  document.querySelector('[data-sum]').textContent = text;
+  $('pay-ref').textContent = payRef;
+  form.elements.pay.forEach((r) => {
+    r.checked = r.value === payWay; r.disabled = !exact && r.value !== 'cafe';
+    const way = r.closest('.way'); way.classList.toggle('on', r.checked); way.classList.toggle('off', r.disabled);
+    way.querySelector('.way-in').hidden = !r.checked;
+  });
+}
+// A made-up pattern with round corner marks and no real data in it, so no bank app can read it.
+$('qr').innerHTML = `<path d="${Array.from({ length: 625 }, (_, n) => [n % 25, Math.floor(n / 25)])
+  .filter(([x, y]) => !((x < 8 || x > 16) && y < 8) && !(x < 8 && y > 16) && Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 < .48)
+  .map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')}"/>${[[3.5, 3.5], [21.5, 3.5], [3.5, 21.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="currentColor"/><circle cx="${x}" cy="${y}" r="1.2"/>`).join('')}<g transform="rotate(-14 12.5 12.5)"><rect x="-.5" y="8.5" width="26" height="8" rx="4" fill="#b23a22"/><text x="12.5" y="14.8" text-anchor="middle" font-size="6.4" font-weight="900" letter-spacing=".6" fill="#fff">DEMO</text></g>`;
 function drawFoot(times) {
-  const { text, ask } = total(bag);
+  const { text } = total(bag);
   $('back').hidden = step === 1;
-  $('next').textContent = !bag.length ? 'See the menu' : ['Choose a time', 'Next', `Place order${text && !ask ? `, ${text}` : ''}`][step - 1];
-  $('next').disabled = step === 2 && !times.length;
+  $('next').textContent = !bag.length ? 'See the menu' : step < 4 ? ['Choose a time', 'Next', 'Next'][step - 1] : { paynow: 'Pretend I paid', card: `Pay ${text}`, cafe: 'Place order' }[payWay] || 'Pick one above';
+  $('next').disabled = (step === 2 && !times.length) || (step === 4 && !payWay);
   $('stages').querySelectorAll('button').forEach((b, i) => {
     i + 1 === step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
     b.classList.toggle('did', i + 1 < step);
@@ -276,8 +296,8 @@ function drawFoot(times) {
   });
 }
 function goStep(n, focus = true) {
-  step = n;
-  [1, 2, 3].forEach((k) => { $('stage-' + k).hidden = k !== n; });
+  step = n; stepAt = performance.now();
+  [1, 2, 3, 4].forEach((k) => { $('stage-' + k).hidden = k !== n; });
   renderOrder(S23.get());
   $('stage-' + n).scrollTop = checkout.scrollTop = 0;
   if (focus) $('stage-' + n).querySelector('h2').focus({ preventScroll: true });
@@ -300,26 +320,34 @@ const inMenu = () => { const r = flight.getBoundingClientRect(); return r.top <=
 $('back').addEventListener('click', () => goStep(step - 1));
 
 const STATES = { new: 'Order placed', cooking: 'Cooking now', ready: 'Ready for you', served: 'Served', cancelled: 'Cancelled by the cafe' };
+const paidLine = (o) => ({ paynow: 'Paid with PayNow (demo)', card: `Paid with ${CARD} (demo)` })[o.pay] || 'Pay at the cafe';
 function renderDone(st) {
   form.hidden = !!placed; $('done').hidden = !placed;
   if (!placed) return;
   const o = st.orders.find((x) => x.ref === placed.ref) || placed;
   const lines = S23.lines(o).map((l) => `${l.qty} x ${S23.lineName(l)}`), sum = total(S23.lines(o));
-  const text = `Hi Space 23, I'd like to order ahead.\nRef: ${o.ref}\n${lines.join('\n')}\nArriving: ${pretty(o.date)}, ${S23.label(o.time)}\nPeople: ${o.pax}\nName: ${o.name}\nMobile: ${o.phone}${o.note ? `\nNote: ${o.note}` : ''}`;
+  const text = `Hi Space 23, I'd like to order ahead.\nRef: ${o.ref}\n${lines.join('\n')}\nArriving: ${pretty(o.date)}, ${S23.label(o.time)}\nPeople: ${o.pax}\nName: ${o.name}\nMobile: ${o.phone}${o.note ? `\nNote: ${o.note}` : ''}\nPayment: ${paidLine(o)}`;
   paint($('done'), `<p class="state" role="status">${esc(STATES[o.status] || STATES.new)}</p>
     <h3>See you ${esc(pretty(o.date))} at ${S23.label(o.time)}, ${esc(o.name)}</h3>
     <ul class="placed">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${sum.text ? `<p>Total ${sum.text}${sum.ask ? ", plus items priced in store" : ""}</p>` : ""}
+    <p class="paid">${paidLine(o)}</p>
     <p class="lead">We start cooking at ${S23.label(o.start)}, so it's ready when you arrive.</p>
-    <p>Your order number is <b>${esc(o.ref)}</b>. Pay at the cafe. This doesn't reserve a table.</p>
-    ${CONFIG.whatsapp ? '<p>Send the details on WhatsApp so the cafe gets them.</p>' : '<p>This is a demo, so nothing was sent to the cafe. The order shows in the owner dashboard on this device.</p>'}
+    <p>Your order number is <b class="ref">${esc(o.ref)}</b>. This doesn't reserve a table.</p>
+    <p><b>This is a demo. No money moves.</b> ${CONFIG.whatsapp ? 'Send the details on WhatsApp so the cafe gets them.' : 'Nothing was sent to the cafe. The order shows in the owner dashboard on this device.'}</p>
     <p class="acts">${CONFIG.whatsapp ? `<a class="btn" href="${esc(waLink(text))}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}<button class="btn" type="button" id="again">Done</button></p>`);
 }
 
 form.addEventListener('change', (e) => {
   if (e.target.name === 'date') { pick.date = e.target.value; $('time-err').textContent = ''; }
   else if (e.target.name === 'time') { pick.time = e.target.value; $('time-err').textContent = ''; }
+  else if (e.target.name === 'pay') { payWay = e.target.value; $('order-err').textContent = ''; }
   else return;
   renderOrder(S23.get());
+  if (e.target.name === 'pay') { // show the whole step if it fits, else bring the open choice to the top, so the heading is never half cut
+    const way = e.target.closest('.way'), box = $('stage-4'), scroller = root.classList.contains('flat') ? checkout : box;
+    const low = way.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    low <= scroller.clientHeight ? scroller.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }) : way.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  }
 });
 form.addEventListener('click', (e) => {
   if (!e.target.dataset.day) return;
@@ -327,11 +355,12 @@ form.addEventListener('click', (e) => {
 });
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (payTimer || placed || (step === 4 && performance.now() - stepAt < 500)) return; // a double tap never pays or orders twice
   if (!bag.length) { checkout.close(); if (!inMenu()) goWorld(0, false); return; }
   renderOrder(S23.get()); // the clock or the cafe may have moved on since the page was drawn
   if (step === 1) return goStep(2);
   if (!pick.time) {
-    if (step === 3) goStep(2);
+    if (step > 2) goStep(2);
     $('time-err').textContent ||= 'Pick a time.';
     $('times').querySelector('input')?.focus();
     return;
@@ -339,16 +368,36 @@ form.addEventListener('submit', (e) => {
   $('time-err').textContent = '';
   if (step === 2) return goStep(3);
   const f = form.elements, person = checkPerson(f.name, f.phone);
+  if (!person) { if (step === 4) { goStep(3, false); checkPerson(f.name, f.phone); } return; }
+  if (step === 3) return goStep(4);
+  if (!payWay) return;
   $('order-err').textContent = '';
-  if (!person) return;
-  const o = { name: f.name.value.trim(), phone: S23.phone(f.phone.value), date: pick.date, time: pick.time, pax: +f.pax.value, items: bag.map((l) => ({ ...l })), note: f.note.value.trim() };
-  placed = S23.addOrder(o);
-  if (!placed) { $('order-err').textContent = "This browser wouldn't save the order, so it hasn't gone through. Turn off private browsing and try again."; return; }
-  guest.set({ name: o.name, phone: o.phone });
-  bag = []; saveBag();
-  renderDone(S23.get());
-  $('done').focus({ preventScroll: true });
+  const o = { ref: payRef, pay: payWay, name: f.name.value.trim(), phone: S23.phone(f.phone.value), date: pick.date, time: pick.time, pax: +f.pax.value, items: bag.map((l) => ({ ...l })), note: f.note.value.trim() };
+  // shortcut: a timer stands in for the bank, replace with a payment provider and a server that hears "paid" from it before taking real money.
+  showPaying({ paynow: 'Checking with the bank', card: `Paying ${total(bag).text}`, cafe: 'Placing your order' }[o.pay]);
+  payTimer = setTimeout(() => placeOrder(o), o.pay === 'cafe' ? 700 : 1500);
 });
+function showPaying(text) {
+  form.classList.add('is-paying'); $('paying').hidden = false; $('paying').classList.remove('ok');
+  $('paying-text').textContent = text; $('paying').focus({ preventScroll: true });
+}
+function stopPaying() {
+  clearTimeout(payTimer); payTimer = 0;
+  form.classList.remove('is-paying'); $('paying').hidden = true;
+}
+checkout.addEventListener('close', stopPaying); // closed too early: nothing is ordered and the bag stays
+function placeOrder(o) {
+  placed = S23.addOrder(o);
+  if (!placed) { stopPaying(); $('order-err').textContent = "This browser wouldn't save the order, so it hasn't gone through. Turn off private browsing and try again."; $('order-err').scrollIntoView({ block: 'nearest' }); return; }
+  guest.set({ name: o.name, phone: o.phone });
+  bag = []; payWay = ''; payRef = S23.newRef(); saveBag();
+  $('paying').classList.add('ok');
+  $('paying-text').textContent = o.pay === 'cafe' ? 'Order placed' : 'Paid';
+  payTimer = setTimeout(() => {
+    stopPaying(); renderDone(S23.get());
+    $('done').scrollTop = checkout.scrollTop = 0; $('done').focus({ preventScroll: true });
+  }, 1000);
+}
 $('done').addEventListener('click', (e) => {
   if (e.target.id !== 'again') return;
   pick.time = null; form.elements.note.value = '';

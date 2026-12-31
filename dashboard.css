@@ -105,6 +105,7 @@ main > section { animation: turn .4s ease-out; }
 .items li { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.125rem; }
 .items img, .items i { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: rgb(37 31 69 / .15); }
 .facts { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.pay-tag { padding: 0 12px; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--berry); font-weight: 700; font-size: .9375rem; line-height: 27px; white-space: nowrap; }
 .note { margin-top: 10px; padding: 8px 16px; border-radius: 18px; background: var(--butter); font-weight: 700; width: fit-content; max-width: 60ch; }
 .order .small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-top: 4px; color: var(--soft); }
 .small a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--berry); }

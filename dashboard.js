@@ -11,6 +11,7 @@ const ago = (n) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` $
 const wa = (phone, text) => `https://wa.me/65${phone}?text=${encodeURIComponent(text)}`;
 const isActive = (o) => !['served', 'cancelled'].includes(o.status);
 const items = (list) => list.flatMap(S23.lines).reduce((n, l) => n + l.qty, 0);
+const payTag = (o) => (o.pay === 'paynow' ? 'Paid, PayNow' : o.pay === 'card' ? 'Paid, card' : 'Pay at counter');
 const lineList = (o) => S23.lines(o).map((l) => `${l.qty} x ${esc(S23.lineName(l))}`);
 
 let viewDay = null; // null = today, so the page rolls over at midnight
@@ -123,7 +124,7 @@ function orderRow(o, now) {
       <p class="say">${esc(t.text)}</p>
       <h2>${esc(o.name)}</h2>
       <ul class="items">${S23.lines(o).map((l, i) => { const img = MENU.find((m) => m.id === l.id)?.img; return `<li>${img ? `<img src="assets/sm/${esc(img)}.webp" alt="" width="44" height="44">` : '<i></i>'}${lineList(o)[i]}</li>`; }).join('')}</ul>
-      <p class="facts"><span>Arrives <b>${esc(clock(o.time))}</b></span> <span>Party of <b>${esc(o.pax)}</b></span></p>
+      <p class="facts"><span>Arrives <b>${esc(clock(o.time))}</b></span> <span>Party of <b>${esc(o.pax)}</b></span> <span class="pay-tag">${payTag(o)}</span></p>
       ${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
       <p class="small"><span>${ref}</span> <span>${contact}</span></p>
     </div>
@@ -191,7 +192,7 @@ function renderToday(st, now) {
   }
   html += laterBtn && `<p class="later">${laterBtn}</p>`;
   if (done.length) html += `<details class="done"${doneOpen ? ' open' : ''}><summary data-k="done">Served and cancelled (${done.length})</summary><ul>${done.map((o) => `
-    <li><p><b>${esc(clock(o.time))}</b> ${esc(o.name)}, ${lineList(o).join(', ')}. ${o.status === 'served' ? 'Served' : 'Cancelled'}. <span class="small">${esc(o.ref)}${o.sample ? '' : ' ' + esc(o.phone)}</span></p>
+    <li><p><b>${esc(clock(o.time))}</b> ${esc(o.name)}, ${lineList(o).join(', ')}. ${o.status === 'served' ? 'Served' : 'Cancelled'}. ${payTag(o)}. <span class="small">${esc(o.ref)}${o.sample ? '' : ' ' + esc(o.phone)}</span></p>
     <button class="btn quiet" data-k="back-${esc(o.ref)}" data-do="back" data-id="${esc(o.ref)}">Put back<span class="sr"> ${esc(o.name)}</span></button></li>`).join('')}</ul></details>`;
   paint('today-list', html);
 }

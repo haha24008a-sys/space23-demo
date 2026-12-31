@@ -151,7 +151,7 @@ legend { padding: 0; font-weight: 800; font-size: 1.3rem; margin-bottom: 12px; }
 .live { font-weight: 700; font-size: 1.2rem; line-height: 1.35; text-wrap: pretty; }
 .fields { display: grid; gap: 18px; }
 .field label { display: block; font-weight: 700; margin-bottom: 6px; }
-.field input, .field select, .field textarea { width: 100%; min-height: 52px; padding: 11px 18px; border: 2px solid transparent; border-radius: 20px; background: var(--cream); }
+.field input, .field select, .field textarea { width: 100%; min-height: 52px; padding: 11px 18px; border: 2px solid transparent; border-radius: 20px; background-color: var(--cream); }
 .field textarea { resize: vertical; display: block; }
 .field ::placeholder { color: #6b668f; }
 .field [aria-invalid="true"] { border-color: #a01c0a; }
@@ -441,3 +441,5 @@ footer a { display: inline-block; padding: 10px 0; margin: -10px 0; }
 /* narrow phones: the number is enough for the steps you are not on; the words stay for screen readers */
 @media (max-width: 440px) { .stages button:not([aria-current]) { font-size: 0; gap: 0; padding-right: 6px; } .stages button:not([aria-current]) b { font-size: 1rem; } }
 @media (max-width: 319px) { .lines li { flex-wrap: wrap; } .lines p { flex-basis: 60%; } .lines .step { margin-left: 68px; } }
+/* iPhones paint their own grey dropdown unless told not to */
+select { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23251f45' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 11px; }

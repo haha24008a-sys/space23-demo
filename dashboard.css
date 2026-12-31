@@ -176,7 +176,7 @@ main > section { animation: turn .4s ease-out; }
 .day > span { flex: none; }
 .day .shut { font-weight: 700; min-width: 252px; }
 .day .err { flex-basis: 100%; }
-input:not([type=checkbox]), select, textarea { width: 100%; min-height: 52px; padding: 10px 16px; border: 2px solid transparent; border-radius: 26px; background: var(--paper); font-weight: 600; }
+input:not([type=checkbox]), select, textarea { width: 100%; min-height: 52px; padding: 10px 16px; border: 2px solid transparent; border-radius: 26px; background-color: var(--paper); font-weight: 600; }
 textarea { border-radius: 22px; }
 .day select { width: 116px; padding: 8px 10px; }
 [aria-invalid] { border-color: var(--tomato) !important; }
@@ -254,3 +254,6 @@ textarea { border-radius: 22px; }
 @media (max-width: 440px) { #event-list .row, #special-list .row { flex-wrap: wrap; padding: 14px 0; } #event-list p, #special-list p { flex: 1 0 100%; } }
 @media (max-width: 370px) { .day .check { flex-basis: 100%; } .pair { grid-template-columns: 1fr; } }
 @media (max-width: 340px) { .dish { gap: 8px; } .dish span { min-width: 0; overflow-wrap: anywhere; } .dish em { min-width: 70px; } }
+/* iPhones paint their own grey dropdown unless told not to */
+select { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23251f45' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 11px; }
+.day select { background-position: right 8px center; background-size: 9px; }

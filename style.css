@@ -366,8 +366,6 @@ html:has(dialog[open]) { overflow: hidden; }
 @keyframes serve { from { transform: translateX(60vw) rotate(4deg); opacity: 0; } }
 .card-pics { position: relative; min-height: 0; background: color-mix(in srgb, var(--fg) 14%, var(--bg)); }
 #card-pic { width: 100%; height: 100%; object-fit: cover; }
-.card-nopic { height: 100%; display: grid; place-content: center; text-align: center; padding: 12%; font-family: var(--big); font-size: clamp(2.2rem, 5vw, 4.4rem); line-height: 1; }
-.card-nopic small { margin-top: 16px; font: 700 1rem "Hanken Grotesk", sans-serif; }
 .card-thumbs { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; }
 .card-thumbs button { width: 68px; height: 68px; padding: 0; border: 3px solid transparent; border-radius: 50%; overflow: hidden; background: none; } .card-thumbs [aria-pressed="true"] { border-color: #fff; }
 .card-thumbs img { width: 100%; height: 100%; object-fit: cover; }

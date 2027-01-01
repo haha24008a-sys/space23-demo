@@ -9,11 +9,11 @@ const rows = [...list.querySelectorAll('.row')], catLinks = [...$('cats').childr
 const go = (el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el).scrollMarginTop), behavior: calm ? 'auto' : 'smooth' });
 const toMenu = () => go($('menu')); // shop.js calls this
 
-// Photos are added when first needed and then kept, so each one fades over the last.
+// A dish with no photo yet shows the cafe itself. Photos are added when first needed and then kept, so each one fades over the last.
 function frameFor(m) {
   let el = photo.querySelector(`[data-pic="${m.id}"]`);
   if (!el) {
-    el = Object.assign(document.createElement(m.img ? 'img' : 'p'), m.img ? { alt: '', sizes: '(min-width: 800px) 50vw, 100vw', srcset: `assets/sm/${m.img}.webp 480w, assets/food/${m.img}.webp 900w`, src: `assets/food/${m.img}.webp` } : { textContent: 'Photo to come' });
+    el = Object.assign(document.createElement('img'), m.img ? { alt: '', sizes: '(min-width: 800px) 50vw, 100vw', srcset: `assets/sm/${m.img}.webp 480w, assets/food/${m.img}.webp 900w`, src: `assets/food/${m.img}.webp` } : { alt: '', className: 'room', src: 'assets/place/interior.webp' });
     el.dataset.pic = m.id; photo.append(el); void el.offsetWidth;
   }
   return el;

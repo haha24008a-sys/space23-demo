@@ -101,7 +101,7 @@ function openDish(m) {
   card.className = `dish-card w-${m.cat}`;
   const pics = m.img ? [m.img, ...(m.more || [])] : [];
   card.innerHTML = `<button type="button" class="card-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-    <div class="card-pics">${pics.length ? `<img id="card-pic" src="assets/food/${pics[0]}.webp" alt="${esc(m.name)}">` : `<p class="card-nopic">${esc(m.name)}<small>Photo to come</small></p>`}
+    <div class="card-pics">${pics.length ? `<img id="card-pic" src="assets/food/${pics[0]}.webp" alt="${esc(m.name)}">` : `<img id="card-pic" src="assets/place/interior.webp" alt="Inside Space 23" style="object-position: 22% 50%">`}
       ${pics.length > 1 ? `<div class="card-thumbs">${pics.map((p, i) => `<button type="button" data-pic="${p}" aria-label="Photo ${i + 1} of ${pics.length}" aria-pressed="${!i}"><img src="assets/sm/${p}.webp" alt=""></button>`).join('')}</div>` : ''}</div>
     <div class="card-text">
       <h2 id="dish-name">${esc(m.name)}</h2>

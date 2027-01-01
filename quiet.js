@@ -86,9 +86,11 @@ const tones = [...document.querySelectorAll('[data-tone]')], frames = [...docume
 const foot = document.querySelector('footer'), theme = document.querySelector('meta[name=theme-color]');
 // when it starts, which way it goes, how big, how far it turns, in front of the words or behind
 const things = [[0, -.5, -.42, 1, -14, 1], [.11, .5, .2, .8, 8, 0], [.22, -.46, .46, 1.15, -6, 1], [.33, .44, -.52, 1.25, 4, 0], [.44, -.56, -.14, 1, 16, 0], [.52, .5, .5, 1.2, -8, 1], [.58, -.3, -.56, 1.1, 12, 1]].map((t, i) => { const el = $('things').children[i]; return { el, t }; });
-let dock = [];
+const walk = $('walk'), run = walk.querySelector('.run');
+let dock = [], over = 0;
 function measure() {
   root.classList.toggle('flat', innerHeight < 500 && innerWidth > innerHeight);
+  over = calm ? 0 : Math.max(0, run.scrollWidth - innerWidth); walk.style.setProperty('--over', over);
   halves.forEach((h) => { h.style.transform = ''; });
   dock = halves.map((h, i) => { const a = h.getBoundingClientRect(), b = logo.children[i].getBoundingClientRect(); return { x: b.left - a.left, y: b.top - a.top, k: b.width / a.width }; });
   halves.forEach((h, i) => { dock[i].y += (logo.children[i].offsetHeight - h.offsetHeight * dock[i].k) / 2; });
@@ -99,6 +101,7 @@ function frame() {
   // the name folds up into the logo
   const p = clamp(y / (H * .7)), e = calm ? +(p > .5) : p * p * (3 - 2 * p);
   halves.forEach((h, i) => { const d = dock[i]; h.style.transform = `translate(${d.x * e}px, ${d.y * e}px) scale(${1 + (d.k - 1) * e})`; });
+  sign.style.setProperty('--e', clamp((e - .84) * 8).toFixed(3));
   document.body.classList.toggle('docked', e > .995);
   if (!calm) front.style.setProperty('--p', clamp(y / H).toFixed(4));
 
@@ -130,6 +133,8 @@ function frame() {
     $('things').style.zIndex = 1;
   }
 
+  if (!calm) run.style.transform = `translateX(${-clamp(-walk.getBoundingClientRect().top / (over || 1)) * over}px)`;
+
   const line = narrow.matches ? $('pane').getBoundingClientRect().bottom + 70 : H * .42, m = $('menu').getBoundingClientRect();
   if (m.top < H && m.bottom > 0) show(rows.find((x) => x.getBoundingClientRect().bottom > line) || rows.at(-1));
 
@@ -138,7 +143,7 @@ function frame() {
   const under = [...tones, foot].findLast((s) => s.getBoundingClientRect().top <= 30) || tones[0];
   bar.classList.toggle('low', under === foot);
   [bar, sign].forEach((x) => x.classList.toggle('over', under === front));
-  bar.classList.toggle('solid', !(under === front || under === grow || under === fly));
+  bar.classList.toggle('solid', !((under === front && y < H * .3) || under === grow || under === fly));
 }
 let queued = false;
 function ask() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } }
@@ -157,6 +162,7 @@ else if (scrollY < 40 && !location.hash) {
     const s = h.firstElementChild, [r, x0, x1] = spots[i]; s.style.transformOrigin = '0 0';
     s.innerHTML = [...s.textContent].map((c) => `<i>${c}</i>`).join('');
     [...s.children].forEach((c, n) => c.animate([{ transform: 'translateY(70%) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 80 + (n + i * 5) * 75, easing: rise, fill: 'backwards' }));
+    if (i) s.animate([{ color: '#1e1d1b' }, { color: '#1e1d1b', offset: .9 }, { color: '#f8eedd', offset: .97 }, { color: '#f8eedd' }], { duration: T, fill: 'backwards' });
     s.animate([{ transform: at(r, x0, mid, k), easing: ease }, { transform: at(r, x0, mid, k), offset: .46, easing: ease }, { transform: at(r, x1, mid, k), offset: .7, easing: ease }, { transform: 'none' }], { duration: T, fill: 'backwards' });
   });
   document.querySelector('.window').animate([{ clipPath: 'inset(46% 47% 46% 47% round 80px)', opacity: 0 }, { clipPath: 'inset(40% 40% 40% 40% round 90px)', opacity: 1, offset: .2 }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', opacity: 1 }], { duration: 1250, delay: T - 950, easing: ease, fill: 'backwards' });

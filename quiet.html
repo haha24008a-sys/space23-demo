@@ -9,20 +9,20 @@
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#e9e3d9">
+<meta name="theme-color" content="#87492a">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..800;1,800&display=swap">
-<link rel="stylesheet" href="quiet.css?v=2">
+<link rel="stylesheet" href="quiet.css?v=3">
 <script>document.documentElement.classList.add('js')</script>
 </head>
-<body>
+<body data-tone-now="amber">
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar" id="bar">
-  <nav aria-label="Page"><a href="#menu">Menu</a><a href="#story">Story</a><a href="#visit">Visit</a></nav>
-  <a class="logo" id="logo" href="#top" aria-label="Space 23, back to top">SPACE23</a>
-  <button type="button" class="bag" id="bag-btn" data-order aria-haspopup="dialog">Order <b id="bag-count" hidden></b></button>
+<header class="bar over" id="bar">
+  <a class="logo" id="logo" href="#top" aria-label="Space 23, back to top"><span>SPACE</span><span>23</span></a>
+  <nav aria-label="Page"><a href="#menu" data-roll>Menu</a><a href="#story" data-roll>Story</a><a href="#visit" data-roll>Visit</a></nav>
+  <button type="button" class="bag" id="bag-btn" data-order aria-haspopup="dialog"><span data-roll>Order</span> <b id="bag-count" hidden></b></button>
 </header>
 
 <p class="sr" id="said" role="status"></p>
@@ -97,59 +97,90 @@
 </dialog>
 
 <main id="main">
-  <section class="front" id="top" aria-labelledby="sign">
-    <div class="stage0">
-      <div class="window">
-        <img src="assets/place/interior.webp" srcset="assets/sm/interior.webp 960w, assets/place/interior.webp 1920w" sizes="(min-width: 800px) 100vw, 180vw" width="1920" height="1065" fetchpriority="high" alt="Inside Space 23: a concrete coffee counter, pale walls, wooden tables and one white lamp">
-        <div class="glass"></div><div class="post"></div><div class="door"></div><div class="door"></div>
-      </div>
-      <p class="notice" id="notice" role="status" hidden></p>
-      <h1 class="sign" id="sign" aria-label="Space 23"><span>SPACE23</span></h1>
-      <div class="hello">
-        <p class="line">Brunch, bakes and coffee at 393 Jalan Besar.</p>
-        <p class="status"><span data-status></span></p>
-        <button class="btn" type="button" data-order>Order ahead</button>
-        <p class="demo" data-demo>Concept demo, not the cafe's official website.</p>
-      </div>
-      <h2 class="come">Come in. Slow down.</h2>
+  <section class="front" id="top" data-tone="amber" aria-labelledby="sign">
+    <div class="window"><img src="assets/place/interior.webp" srcset="assets/sm/interior.webp 960w, assets/place/interior.webp 1920w" sizes="(min-width: 800px) 100vw, 180vw" width="1920" height="1065" fetchpriority="high" alt="Inside Space 23 in the evening: a coffee counter, wooden tables and one white lamp"></div>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="hello">
+      <p class="line">Brunch, bakes and coffee at 393 Jalan Besar.</p>
+      <p class="status"><span data-status></span></p>
+      <button class="btn" type="button" data-order data-roll>Order ahead</button>
+      <p class="demo" data-demo>Concept demo, not the cafe's official website.</p>
     </div>
   </section>
+  <h1 class="sign over" id="sign" aria-label="Space 23"><span class="half"><span>SPACE</span></span><span class="half"><span>23</span></span></h1>
 
-  <section class="menu" id="menu" aria-labelledby="menu-title">
+  <section class="say" data-tone="wall"><p class="light"><span>Come in.</span> Slow down. Brunch, bakes and good coffee, in a calm space on Jalan Besar.</p></section>
+
+  <section class="grow" data-tone="wall"><div class="grown"><img src="assets/place/interior.webp" srcset="assets/sm/interior.webp 960w, assets/place/interior.webp 1920w" sizes="(min-width: 800px) 100vw, 180vw" width="1920" height="1065" loading="lazy" alt="The same room by day: bare walls, soft light and space between the tables"><p class="tags"><span class="chip">The counter</span><span class="chip">393 Jalan Besar</span></p></div></section>
+
+  <section class="first" data-tone="wall" aria-labelledby="first-title">
+    <header><span class="chip">4 of <span id="how-many"></span></span><h2 id="first-title" class="swing">Start with these</h2></header>
+    <ul>
+      <li class="tall"><button type="button" data-open="blueberry-pancakes" aria-haspopup="dialog"><span class="frame"><img src="assets/food/blueberry-pancakes.webp" srcset="assets/sm/blueberry-pancakes.webp 480w, assets/food/blueberry-pancakes.webp 900w" sizes="(min-width: 800px) 48vw, 92vw" width="900" height="1200" loading="lazy" alt=""></span><span class="cap"><span class="lift">Blueberry pancakes</span><span class="chip" data-price="blueberry-pancakes"></span></span></button></li>
+      <li class="wide"><button type="button" data-open="crab-scrambled" aria-haspopup="dialog"><span class="frame"><img src="assets/food/crab-scrambled.webp" srcset="assets/sm/crab-scrambled.webp 480w, assets/food/crab-scrambled.webp 900w" sizes="(min-width: 800px) 48vw, 92vw" width="900" height="1200" loading="lazy" alt=""></span><span class="cap"><span class="lift">Crab scrambled</span><span class="chip" data-price="crab-scrambled"></span></span></button></li>
+      <li class="wide"><button type="button" data-open="salmon-soba" aria-haspopup="dialog"><span class="frame"><img src="assets/food/salmon-soba.webp" srcset="assets/sm/salmon-soba.webp 480w, assets/food/salmon-soba.webp 900w" sizes="(min-width: 800px) 48vw, 92vw" width="900" height="1200" loading="lazy" alt=""></span><span class="cap"><span class="lift">Salmon soba</span><span class="chip" data-price="salmon-soba"></span></span></button></li>
+      <li class="tall"><button type="button" data-open="lemon-drizzle" aria-haspopup="dialog"><span class="frame"><img src="assets/food/lemon-drizzle.webp" srcset="assets/sm/lemon-drizzle.webp 480w, assets/food/lemon-drizzle.webp 900w" sizes="(min-width: 800px) 48vw, 92vw" width="900" height="1200" loading="lazy" alt=""></span><span class="cap"><span class="lift">Lemon drizzle cake</span><span class="chip" data-price="lemon-drizzle"></span></span></button></li>
+    </ul>
+  </section>
+
+  <section class="menu" id="menu" data-tone="concrete" aria-labelledby="menu-title">
     <div class="pane" id="pane" aria-hidden="true"><div class="photo" id="photo"></div></div>
     <div class="menu-text">
-      <h2 id="menu-title">Menu</h2>
+      <h2 id="menu-title" class="swing">Menu</h2>
       <p class="lead">Tap a dish to read about it, or the plus to order it ahead.</p>
       <nav class="cats" id="cats" aria-label="Parts of the menu"></nav>
       <div class="list" id="list"></div>
       <p class="fine">Prices come from public reviews and are to be confirmed by Space 23. We are not halal-certified.</p>
-      <p class="after"><button class="btn" type="button" data-order>Order ahead</button></p>
+      <p class="after"><button class="btn" type="button" data-order data-roll>Order ahead</button></p>
     </div>
   </section>
 
-  <section class="story" id="story" aria-labelledby="story-title">
-    <div class="sunlight" aria-hidden="true"><i></i><i></i></div>
-    <img class="seat" src="assets/food/latte-table.webp" width="899" height="1200" loading="lazy" alt="A latte on a dark round table, with a leather chair in the sun behind it">
-    <div class="words rise">
-      <h2 id="story-title">Our story</h2>
-      <p>Space 23 opened in June 2025, in a shophouse on Jalan Besar. The walls are bare, the light is soft and the tables have room between them.</p>
-      <p>We wanted a calm space to slow down in. So there's one long counter, warm wood, and food that takes the time it takes.</p>
-      <p>The shokupan, the lemon drizzle cake and the banana bread are all baked in-house.</p>
-      <p class="space-for-you" data-demo>For the owner: why "Space", and why 23? Your own words go here.</p>
+  <section class="fly" id="fly" data-tone="wood" aria-label="Take your time. Stay a while.">
+    <div class="sky">
+      <svg class="facade" viewBox="0 0 800 420" aria-hidden="true"><path d="M60 110H740V400H60ZM410 110V400M424 110V400M100 110V400M140 110V400M660 110V400M700 110V400M250 110V400M240 240h20M540 110V190M505 190h70l14 34h-98ZM560 70h180"/></svg>
+      <div class="things" id="things" aria-hidden="true"><img src="assets/fly/almond-croissant.webp" alt="" loading="lazy"><img src="assets/fly/iced-matcha.webp" alt="" loading="lazy"><img src="assets/fly/lemon-drizzle.webp" alt="" loading="lazy"><img src="assets/place/lamp-on.webp" alt="" loading="lazy"><img src="assets/fly/banana-bread.webp" alt="" loading="lazy"><img src="assets/fly/glazed-don.webp" alt="" loading="lazy"><img src="assets/fly/ham-cheese-croissant.webp" alt="" loading="lazy"></div>
+      <p class="big swing" aria-hidden="true"><span>Take your time.</span> <span>Stay a while.</span></p>
     </div>
+  </section>
+
+  <section class="say" data-tone="wall"><p class="light"><span>We wanted</span> a calm space to slow down in, with one long counter, warm wood and soft light.</p></section>
+
+  <section class="story" id="story" data-tone="wall" aria-labelledby="story-title">
+    <h2 id="story-title" class="swing">Our story</h2>
+    <div class="frame arch"><img src="assets/food/latte-table.webp" width="899" height="1200" loading="lazy" alt="A latte on a dark round table, with a leather chair in the sun behind it"></div>
+    <div class="words">
+      <p class="lines">Space 23 opened in June 2025, in a shophouse on Jalan Besar. The walls are bare and the tables have room between them.</p>
+      <p class="lines">The cooking takes the time it takes. So can you.</p>
+      <p class="space-for-you" data-demo>For the owner: why "Space", and why 23? Your own words go here.</p>
+      <p><button class="btn" type="button" data-order data-roll>Order ahead</button></p>
+    </div>
+  </section>
+
+  <section class="three" data-tone="wall" aria-labelledby="three-title">
+    <h2 id="three-title" class="swing">How we do things</h2>
+    <ol>
+      <li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M10 62V34a14 14 0 0 1 14-16h32a14 14 0 0 1 14 16v28ZM24 18a14 14 0 0 1 14 16v28M48 34v18M58 34v18"/></svg><h3>Baked here</h3><p>Shokupan, lemon drizzle cake and banana bread, all from our own kitchen.</p></li>
+      <li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 4v26M28 30h24l16 24H12ZM34 54a6 6 0 0 0 12 0M14 66l-6 8M40 66v10M66 66l6 8"/></svg><h3>Room to breathe</h3><p>Bare walls, soft light and space between the tables.</p></li>
+      <li><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="32"/><path d="M40 18v22l14 10"/></svg><h3>Ready when you are</h3><p>Order ahead, pick a time, and we cook for when you walk in.</p></li>
+    </ol>
+  </section>
+
+  <section class="kind" data-tone="wall" aria-labelledby="kind-title">
+    <h2 class="sr" id="kind-title">What people say</h2>
+    <div class="belt" aria-hidden="true"><p><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Kind words</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg></p></div>
     <div class="pair">
-      <div class="says rise">
+      <div class="says">
         <p><b><span id="stars"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg></b> <span id="rating"></span></p>
         <p><b>8.5/10</b> from Eatbook. <a class="link" href="https://eatbook.sg/space-23-cafe/" target="_blank" rel="noopener">Read the review</a></p>
       </div>
-      <img class="rise" src="assets/food/soba-hands.webp" width="899" height="1200" loading="lazy" alt="Two hands holding out a plate of salmon soba">
+      <div class="frame arch"><img src="assets/food/soba-hands.webp" width="899" height="1200" loading="lazy" alt="Two hands holding out a plate of salmon soba"></div>
     </div>
   </section>
 
-  <section class="visit" id="visit" aria-labelledby="visit-title">
+  <section class="visit" id="visit" data-tone="visit" aria-labelledby="visit-title">
     <div class="hang"><button type="button" class="lamp" id="lamp" aria-label="Lamp"><img src="assets/place/lamp-off.webp" width="1160" height="650" alt=""><img class="glow" src="assets/place/lamp-on.webp" width="1160" height="650" alt=""></button></div>
     <div class="info">
-      <h2 id="visit-title">Visit</h2>
+      <h2 id="visit-title" class="swing">Visit</h2>
       <p class="status"><span data-status></span></p>
       <table class="hours"><caption>Opening hours</caption><tbody id="hours"></tbody></table>
       <address id="address"></address>
@@ -160,12 +191,17 @@
   </section>
 </main>
 <footer>
-  <p>Concept demo by Spiderweb Design, not the cafe's official website. Prices to be confirmed by Space 23.</p>
-  <p><a href="dashboard.html">Owner dashboard</a></p>
+  <div class="ends">
+    <nav aria-label="Footer"><a href="#menu" data-roll>Menu</a><a href="#story" data-roll>Story</a><a href="#visit" data-roll>Visit</a></nav>
+    <p><a data-ig target="_blank" rel="noopener" data-roll>Instagram</a><a href="dashboard.html" data-roll>Owner dashboard</a></p>
+    <p class="note">Concept demo by Spiderweb Design, not the cafe's official website. Prices to be confirmed by Space 23.</p>
+  </div>
+  <div class="belt name" aria-hidden="true"><p><span>SPACE23</span><span>SPACE23</span><span>SPACE23</span><span>SPACE23</span><span>SPACE23</span><span>SPACE23</span></p></div>
 </footer>
+<script src="lenis.js"></script>
 <script src="data.js?v=13"></script>
 <script src="store.js?v=13"></script>
 <script src="shop.js?v=14"></script>
-<script src="quiet.js?v=2"></script>
+<script src="quiet.js?v=3"></script>
 </body>
 </html>
